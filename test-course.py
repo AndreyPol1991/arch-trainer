@@ -104,6 +104,8 @@ def check_visuals(page: Page) -> None:
         expect(page.locator("dialog[open] .shop-map")).to_be_visible()
         shop.locator(".shop-pager button").last.click()
         page.keyboard.press("Escape")
+        # Событие close приходит после Escape. Пока оно не обработано, в заголовке две кнопки.
+        expect(page.locator("dialog.art-dialog")).to_have_count(0)
         expect(shop.locator(".art-expand")).to_be_focused()
         expect(shop.locator(".shop-pager span")).to_have_text("Связь 1 из 6")
         if width == 1366:
@@ -117,6 +119,7 @@ def check_visuals(page: Page) -> None:
         task.locator(".cd-row").nth(pos).press("Enter")
         expect(task.locator(".cd-response")).to_have_attribute("data-result", result)
     task.locator(".art-expand:visible").click()
+    expect(page.locator("dialog.art-dialog")).to_have_count(0)
     expect(task.locator(".art-expand")).to_be_focused()
     expect(task.locator(".cd-response")).to_contain_text("Верно")
     assert page.evaluate("Progress.data") == before
