@@ -1738,7 +1738,11 @@ synchronous_standby_names = 'ANY 1 (b, c, d)'   <span class="c"># подтвер
        arr:[{gap:0, l:'INSERT … OK', k:'good'}],
        d:'Пулы соединений переподключились, заказы снова принимаются. <b>Время без записи — 34 секунды.</b>', k:'good'},
       {t:42, clock:'03:12:42', h:'Итог: из чего сложились 34 секунды', on:['a','b'], st:{a:'💀 · заказы №1040–1042 только здесь'}, k:'warn',
-       a:['обнаружение (ждём конца аренды)   28 с     ← почти всё время','выборы и захват ключа              0,2 с','повышение                          0,3 с','перенастройка и прокси             5,5 с','──────────────────────────────────────────','RTO ≈ 34 с      RPO ≈ 0,2 с = три заказа (асинхронная репликация)'],
+       chart:{title:'Восстановление записи за 34 с · потеряны три заказа за 0,2 с',unit:'с',limit:34,rows:[
+         ['Обнаружение сбоя',28,'Ждём истечения аренды лидера. На этот этап ушло 82 % времени.',true],
+         ['Выборы',0.2,'Новый лидер захватывает ключ.'],
+         ['Повышение',0.3,'Реплика принимает роль основного узла.'],
+         ['Перенастройка',5.5,'Прокси переключается, приложения восстанавливают соединения.']]},
        d:'<b>Главный вывод:</b> время переключения — это в основном время <b>обнаружения</b>. Ускорить его можно, уменьшив <code class="inl">ttl</code>, — но тогда растёт риск ложной тревоги (следующий сценарий). Не терять заказы можно, включив синхронный режим Patroni (<code class="inl">synchronous_mode</code>): тогда повышают только реплику, подтверждавшую записи, и RPO = 0.'},
     ]},
     {n:'Ложная тревога', prop:true, tmax:24, init:{st:Object.assign({}, BASE.st, {etcd:'leader = db-a · ttl 10 с'}), cls:{a:'good'}}, steps:[
@@ -1874,7 +1878,7 @@ synchronous_standby_names = 'ANY 1 (b, c, d)'   <span class="c"># подтвер
     q('clock').textContent = x.clock + (sc.prop ? ' · t = ' + String(x.t).replace('.', ',') + ' с' : '');
     q('lab').textContent = 'шаг ' + (cur + 1) + ' из ' + S.length;
     q('out').innerHTML = '<div class="skout" style="margin-top:9px"><h4>' + esc(x.clock) + ' · ' + x.h + '</h4>' +
-      (x.a ? '<pre class="json" style="font-size:12px;margin:8px 0;white-space:pre-wrap">' + esc(x.a.join('\n')) + '</pre>' : '') +
+      (x.chart ? CourseArt.bars(x.chart) : x.a ? CourseArt.example(x.a) : '') +
       (x.d ? '<div class="note' + (x.k === 'bad' ? ' bad' : x.k === 'good' ? ' good' : x.k === 'warn' ? ' warn' : '') + '" style="margin:6px 0 0;max-width:none">' + x.d + '</div>' : '') + '</div>';
     if(cur === S.length - 1){ seen.add(si); Progress.report('rpx-fo', seen.size); }
   }

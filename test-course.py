@@ -18,7 +18,7 @@ def check_topics(page: Page, width: int) -> None:
         tab.click();
         const panel = document.querySelector('.panel.active');
         const id = tab.dataset.tab;
-        const diagrams = panel.querySelectorAll(':scope > .card > .course-diagram');
+        const diagrams = panel.querySelectorAll(':scope > .card > :is(.course-diagram,.shop-map)');
         total += diagrams.length;
         if (panel.id !== id || !diagrams.length) failures.push(id + ' / раздел или схема');
         const links = [...document.querySelectorAll('#course-toc a')];
@@ -30,7 +30,25 @@ def check_topics(page: Page, width: int) -> None:
         }
         if (document.documentElement.scrollWidth > innerWidth)
           failures.push(id + ' / ширина страницы ' + document.documentElement.scrollWidth);
+        for (const block of panel.querySelectorAll('.sq,.sq-row,.art-frame,.art-files,.art-stack,.art-replicas,.fl,.fl-row,.fl-node,.art-workers')) {
+          if (block.clientWidth && block.scrollWidth > block.clientWidth + 3)
+            failures.push(id + ' / ' + block.closest('[id]').id + ' / ' + block.className);
+        }
+        const score = JSON.stringify(Progress.data);
         for (const f of diagrams) {
+          if (!f.querySelector('.art-expand')) failures.push(f.id + ' / нет увеличения');
+          const options = [...f.querySelectorAll('.cd-row, .cd-node')];
+          if (options.length) {
+            let correct = 0;
+            for (const option of options) {
+              option.click();
+              if (option.getAttribute('aria-pressed') !== 'true') failures.push(f.id + ' / выбор');
+              const feedback = f.querySelector('.cd-response');
+              if (!feedback.textContent || feedback.textContent.includes('undefined')) failures.push(f.id + ' / разбор');
+              if (feedback.dataset.result === 'right') correct++;
+            }
+            if (correct !== 1) failures.push(f.id + ' / количество ответов: ' + correct);
+          }
           if (f.scrollWidth > f.clientWidth + 2 || !f.offsetWidth)
             failures.push(f.id + ' / ширина схемы ' + f.scrollWidth + ' из ' + f.clientWidth);
         }
@@ -44,6 +62,7 @@ def check_topics(page: Page, width: int) -> None:
           msg.click();
           if (msg.getAttribute('aria-pressed') !== 'true') failures.push(id + ' / стрелка');
         }
+        if (JSON.stringify(Progress.data) !== score) failures.push(id + ' / баллы за схему');
         for (const key of ['lab', 'quiz']) {
           const button = document.getElementById('course-' + key);
           button.click();
@@ -53,8 +72,163 @@ def check_topics(page: Page, width: int) -> None:
       }
       return {tabs: tabs.length, total, failures};
     }""")
-    assert result["tabs"] == 51 and result["total"] == 57 and not result["failures"], result
+    assert result["tabs"] == 51 and result["total"] == 58 and not result["failures"], result
     print(width, "px:", result["tabs"], "раздел, схем внутри глав:", result["total"])
+
+
+def check_visuals(page: Page) -> None:
+    page.goto(URL + "#scheme-ctxmap-shop")
+    shop = page.locator("#scheme-ctxmap-shop")
+    expect(shop.locator("figcaption")).to_be_in_viewport()
+    expect(page.locator(".cd-question")).to_have_count(49)
+    expect(page.locator(".cd-sequence")).to_have_count(8)
+    expect(page.locator("#pg-pts")).to_contain_text("/ 1857 баллов")
+    before = page.evaluate("Progress.data")
+    for width in [1366, 320]:
+        page.set_viewport_size({"width": width, "height": 850})
+        for i in range(6):
+            if width == 1366:
+                shop.locator(".shop-edge").nth(i).click()
+                expect(shop.locator(".shop-node.active")).to_have_count(2)
+            else:
+                shop.locator("select").select_option(str(i))
+            expect(shop.locator(".shop-pager span")).to_have_text(f"Связь {i+1} из 6")
+            sample = shop.locator(".shop-sample")
+            old = sample.inner_text()
+            shop.locator(".shop-change").click()
+            expect(sample).not_to_have_text(old)
+            assert shop.evaluate("el=>el.scrollWidth <= el.clientWidth+1")
+            shop.locator(".shop-change").click()
+            expect(sample).to_have_text(old)
+        shop.locator(".art-expand").click()
+        expect(page.locator("dialog[open] .shop-map")).to_be_visible()
+        shop.locator(".shop-pager button").last.click()
+        page.keyboard.press("Escape")
+        expect(shop.locator(".art-expand")).to_be_focused()
+        expect(shop.locator(".shop-pager span")).to_have_text("Связь 1 из 6")
+        if width == 1366:
+            shop.locator('[data-node="0"]').press("Enter")
+            expect(shop.locator('[data-edge="1"]')).to_have_attribute("aria-pressed", "true")
+    page.set_viewport_size({"width": 1366, "height": 850})
+    page.locator("#course-tab-oauth").click()
+    task = page.locator("#scheme-oauth-3")
+    task.locator(".art-expand").click()
+    for pos, result in [(0, "retry"), (2, "right")]:
+        task.locator(".cd-row").nth(pos).press("Enter")
+        expect(task.locator(".cd-response")).to_have_attribute("data-result", result)
+    task.locator(".art-expand:visible").click()
+    expect(task.locator(".art-expand")).to_be_focused()
+    expect(task.locator(".cd-response")).to_contain_text("Верно")
+    assert page.evaluate("Progress.data") == before
+    page.locator("#course-tab-catalog").click()
+    card = page.locator("#ctx-c-12")
+    card.locator(".pn").press("Enter")
+    # За первое открытие справочника в курсе уже предусмотрен один балл.
+    assert page.evaluate("Progress.data") == {**before, "cat-read": 1}
+    card.locator('[data-v="both"]').click()
+    expect(card.locator(".art-route")).to_have_count(2)
+    card.locator('[data-v="c"]').click()
+    expect(card.locator(".pdout pre")).to_be_visible()
+    node = card.locator('.fl-node[role="button"]').last
+    node.press("Space")
+    expect(node).to_have_attribute("aria-pressed", "true")
+    card.locator(".pn").click()
+    result = page.evaluate("""() => {
+      const failures = [];
+      const all = sel => [...document.querySelectorAll(sel)];
+      const tab = id => document.getElementById('course-tab-'+id).click();
+      const cards = all('#ctx-cards .pcard');
+      for (const c of cards) {
+        const both = c.querySelector('[data-v=both]');
+        both.click();
+        if (c.querySelectorAll('.pdout .art-stop').length !== 6) failures.push(c.id);
+        c.querySelector('[data-v=a]').click();
+      }
+      tab('ctxmap');
+      for (const b of all('#cr-pick button')) {
+        b.click();
+        const texts = new Set();
+        for (let i=0;i<4;i++) {
+          texts.add(document.querySelector('#cr-out .art-route').textContent);
+          document.getElementById('cr-next').click();
+        }
+        if(texts.size!==4) failures.push(b.textContent);
+      }
+      tab('styles');
+      const styles = all('#st-pick button');
+      for(const b of styles) {
+        b.click();
+        const row = document.querySelector('#st-seq .sq-row');
+        if (!row) failures.push(b.textContent);
+        else {
+          row.click();
+          if (!row.nextElementSibling.matches('[data-s=out]') || row.getAttribute('aria-pressed')!=='true')
+            failures.push(b.textContent+' / сообщение');
+        }
+        document.querySelector('#st-out .pdemo [data-v=c]')?.click();
+        document.querySelector('#st-out .pdemo [data-v=t]')?.click();
+        const folder = document.querySelector('#st-out .art-files details');
+        if(folder) {
+          folder.querySelector('summary').click();
+          if(folder.open) failures.push(b.textContent+' / папки');
+        }
+      }
+      tab('cache');
+      for (let i=0;i<8;i++){
+        document.querySelector(`#cl-out [data-layer="${i}"]`).click();
+        if (!document.querySelector(`#cl-out [data-layer="${i}"][aria-pressed=true]`)) failures.push('Кеш '+i);
+      }
+      tab('cqrs');
+      const sums = all('#es-history button').map(b=>{
+        b.click();return document.querySelector('#es-history output').textContent.split(' = ')[1];
+      });
+      tab('lb');
+      document.getElementById('lbd-kill').click();
+      for (let i=0;i<5;i++) document.getElementById('lbd-next').click();
+      if (document.querySelector('.art-worker[data-status=down] progress').value) failures.push('Узел B');
+      tab('oauth');
+      for (const b of all('#oax-ms-pick button')) {
+        b.click();
+        if (all('#oax-ms-out .art-stop').length!==4) failures.push(b.textContent);
+      }
+      tab('gw');
+      for (let k=0;k<10;k++) {
+        document.querySelector(`#ed-out [data-request="${k}"]`).click();
+        if (!document.querySelector('#ed-out .skout h4').textContent.startsWith(`Шаг ${k+1}.`))
+          failures.push('Шлюз '+k);
+      }
+      tab('modular');
+      document.querySelector('#mt-way [data-w=outbox]').click();
+      document.getElementById('mt-all').click();
+      if (all('#mt-out [data-tx=true] button').length!==4 || all('#mt-out [data-tx=false] button').length!==3)
+        failures.push('Границы транзакции');
+      document.querySelector('#mt-out [data-move="4"]').click();
+      if (!document.querySelector('#mt-out [data-tx=false]')) failures.push('Отправка после фиксации');
+      tab('obs');
+      all('#obx-lens-pick button')[2].click();
+      const bank=all('#obx-lens-out .art-bars details')[5];
+      bank.querySelector('summary').click();
+      if (!bank.open || !bank.textContent.includes('210')) failures.push('Трасса');
+      tab('db');
+      function setRange(key,value) {
+        const range = document.getElementById(`qm-${key}-r`);
+        range.value=value;
+        range.dispatchEvent(new Event('input'));
+      }
+      for(const n of [3,5,7]) {
+        setRange('n',n);
+        for(let w=1;w<=n;w++) for(let r=1;r<=n;r++){
+          setRange('w',w);
+          setRange('r',r);
+          const shared = all('#qm-out [data-read=true][data-fresh=true]');
+          if(shared.length!==Math.max(w+r-n,0)) failures.push(`Кворум ${n}/${w}/${r}`);
+        }
+      }
+      return {cards:cards.length, styles:styles.length, sums, failures};
+    }""")
+    assert result == {"cards": 81, "styles": 15, "sums": ["1000", "1500", "1200"], "failures": []}, result
+    assert page.evaluate("Progress.data") == {**before, "cat-read": 1}
+    print("Карта, задания на схемах, каталог, стили, кеш, CQRS и балансировка: OK")
 
 
 def check_navigation(page: Page) -> None:
@@ -218,6 +392,8 @@ def main(browser: Browser) -> None:
     page.locator("#theme").click()
     page.locator("#course-reader").click()
     check_topics(page, 320)
+    page.goto("about:blank")
+    check_visuals(page)
     assert not errors, errors[:4]
     page.close()
     check_bridge(browser)

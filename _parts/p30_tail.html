@@ -99,7 +99,8 @@
     mountDiagrams(id,cards,icon);
     for(const c of chapters){
       c.exerciseCount=c.card.querySelectorAll('.rtask').length;
-      c.diagrams=[...c.card.querySelectorAll(':scope > .course-diagram')].map(figure=>{
+      c.diagrams=[...c.card.querySelectorAll(':scope > :is(.course-diagram,.shop-map)')].map(figure=>{
+        CourseArt.enlarge(figure);
         const title=figure.querySelector('figcaption').textContent;
         return {figure,title,index:normalize(title)};
       });

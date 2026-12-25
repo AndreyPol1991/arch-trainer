@@ -167,7 +167,6 @@
     .k8x-yl.seen .ln{color:var(--accent); font-weight:700}
     .k8x-y-side{position:sticky; top:150px}
     @media (max-width:820px){.k8x-y-side{position:static}}
-    #k8x-seq-apply .sq-inner{min-width:880px}
 
     /* планировщик */
     .k8x-sc td.okc{color:var(--ok); font-weight:600}
@@ -869,11 +868,13 @@ spec:
 
     <h3>Имя в DNS</h3>
     <p>В кластере работает DNS-сервер (обычно CoreDNS). Каждый Service получает имя вида:</p>
-    <pre class="json"><span class="st">pay</span>.<span class="kw">shop-prod</span>.svc.cluster.local
- │     │          │    └─ домен кластера (по умолчанию)
- │     │          └────── «это Service»
- │     └───────────────── пространство имён
- └─────────────────────── имя Service</pre>
+    <p><code>pay.shop-prod.svc.cluster.local</code></p>
+    <div id="k8s-dns-parts"></div>
+    <script>
+    document.getElementById('k8s-dns-parts').innerHTML=CourseArt.route([
+      ['app','pay','Имя Service'],['folder','shop-prod','Пространство имён'],
+      ['tag','svc','Тип ресурса'],['link','cluster.local','Домен кластера по умолчанию']],'group');
+    </script>
     <p style="margin-top:10px">Из того же пространства имён достаточно написать <code class="inl">http://pay</code>, из другого — <code class="inl">http://pay.shop-prod</code>. Именно поэтому в конфигах сервисов «Ботинка» больше нет IP-адресов.</p>
 
     <h3>Кто на самом деле направляет пакеты</h3>

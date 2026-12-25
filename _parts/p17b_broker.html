@@ -628,14 +628,13 @@ COMMIT;
       <div class="box"><h4>Protobuf</h4><p class="bs">Двоичный формат Google. Поля узнаются по номерам, а не по именам: переименовать можно, а вот менять или повторно использовать номер поля — нельзя.</p></div>
       <div class="box"><h4>JSON Schema</h4><p class="bs">Обычный JSON плюс описание-проверка. Читается глазами, удобно отлаживать, но больше по размеру и медленнее разбирается.</p></div>
     </div>
-    <pre class="json brk-pre">как выглядит сообщение в Kafka с реестром схем (формат Confluent):
-
-  [0x00] [00 00 00 2A] [ …двоичные данные Avro… ]
-    │         │
-    │         └─ 4 байта: номер схемы в реестре (здесь 42)
-    └─ «магический» байт 0: формат с реестром
-
-реестры: Confluent Schema Registry, Apicurio Registry, Karapace — у них совместимые API</pre>
+    <h3>Сообщение Kafka в формате Confluent</h3>
+    <div id="brk-wire-example"></div>
+    <script>
+    document.getElementById('brk-wire-example').innerHTML=CourseArt.route([
+      ['tag','0x00','Первый байт обозначает формат с реестром'],['file','00 00 00 2A','Четыре байта: номер схемы 42'],['box','Данные Avro','Содержимое сообщения']],'group');
+    </script>
+    <p>Примеры реестров: Confluent Schema Registry, Apicurio Registry и Karapace.</p>
 
     <h3>Совместимость: какое изменение пропустит реестр</h3>
     <div class="grid3">

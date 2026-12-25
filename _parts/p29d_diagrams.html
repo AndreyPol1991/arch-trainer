@@ -14,7 +14,7 @@ const courseDiagrams = {
     branches:[['Витрина','Проверить поля формы'],['Заказы','Прочитать старые адреса'],['Доставка','Обновить договор с партнёром']],
     note:'Форму можно поменять за день. Срок перехода на новый формат определит самый медленный из участников.'}],
   life:[{at:2,title:'Где застрянет заказ?',flow:[['Касса','4 заказа в минуту'],['Кухня','2 блюда в минуту'],['Выдача','5 блюд в минуту']],
-    note:'Если на каждый заказ нужно одно блюдо, кафе выдаст максимум два заказа в минуту. Очередь будет расти у кухни.'}],
+    note:'До усиления кухни кафе выдаёт два заказа в минуту. Если на кассе принимают четыре заказа в минуту, каждую минуту в очереди прибавляется ещё два.'}],
   mono:[{at:3,title:'Три слоя внутри одного приложения',flow:[['Контроллер','Принимает заказ'],['Бизнес-логика','Проверяет скидку'],['Доступ к данным','Сохраняет итог']],
     note:'Стрелки здесь обозначают вызовы функций. Все три слоя можно собрать и запустить одним процессом.'}],
   modular:[{at:14,title:'Два способа обратиться к соседнему модулю',rows:[
@@ -227,7 +227,6 @@ const courseDiagrams = {
 };
 
 function mountDiagrams(id,cards,icon){
-  const node=(name,text,i)=>`<div class="cd-node cd-${i}"><strong>${esc(name)}</strong><span>${esc(text)}</span></div>`;
   for(const [index,d] of (courseDiagrams[id]||[]).entries()){
     const card=cards[d.at];
     if(!card) continue;
@@ -240,15 +239,7 @@ function mountDiagrams(id,cards,icon){
     if(d.messages){
       renderSequence(figure,d,icon);
     }else{
-      let chart;
-      if(d.flow){
-        chart=`<div class="cd-flow">${d.flow.map(([name,text],i)=>node(name,text,i)).join('')}</div>`;
-      }else if(d.rows){
-        chart=d.rows.map(([label,from,to],i)=>`<div class="cd-row cd-${i}"><strong>${esc(label)}</strong><span>${esc(from)}</span>${icon('go')}<span>${esc(to)}</span></div>`).join('');
-      }else{
-        chart=`<div class="cd-root">${esc(d.root)}</div><div class="cd-fork">${d.branches.map(([name,text],i)=>node(name,text,i)).join('')}</div>`;
-      }
-      figure.insertAdjacentHTML('beforeend',chart+`<div class="cd-note">${esc(d.note)}</div>`);
+      renderDiagramQuestion(figure,d,id+(index+1),icon);
     }
     const paragraphs=card.querySelectorAll(':scope > p');
     const anchor=(typeof d.after==='string'?card.querySelector(d.after):paragraphs[(d.after||1)-1]) || card.querySelector('h2');
@@ -257,6 +248,41 @@ function mountDiagrams(id,cards,icon){
     }else anchor.after(figure);
     figure.id=`scheme-${id}-${index+1}`;
   }
+}
+
+function renderDiagramQuestion(figure,d,key,icon){
+  const [prompt,correct,why,symbols]=diagramQuestions[key];
+  const items=d.flow||d.rows||d.branches;
+  const keys=symbols.split(' ');
+  const options=items.map(([name,text,end],i)=>{
+    const title=`<strong>${CourseArt.icon(keys[i])}${esc(name)}</strong>`;
+    const result=d.rows?icon('go')+`<span>${esc(end)}</span>`:'';
+    return `<button type="button" class="${d.rows?'cd-row':'cd-node'} cd-${i}" aria-pressed="false">
+      ${title}<span>${esc(text)}</span>${result}</button>`;
+  }).join('');
+  const root=d.branches?`<div class="cd-root">${esc(d.root)}</div>`:'';
+  const chart=d.rows?options:`<div class="${d.flow?'cd-flow':'cd-fork'}">${options}</div>`;
+  figure.insertAdjacentHTML('beforeend',`
+    <div class="cd-question"><b>Выберите на схеме</b>${esc(prompt)}</div>
+    ${root}${chart}
+    <div class="cd-response" role="status"></div>
+    <div class="cd-note">${esc(d.note)}</div>`);
+  const buttons=[...figure.querySelectorAll('.cd-node,.cd-row')];
+  const response=figure.querySelector('.cd-response');
+  buttons.forEach((button,i)=>button.onclick=()=>{
+    const right=i===correct;
+    buttons.forEach(b=>{
+      b.setAttribute('aria-pressed',String(b===button));
+      b.querySelector('.cd-verdict')?.remove();
+    });
+    response.dataset.result=right?'right':'retry';
+    const verdict=document.createElement('span');
+    verdict.className='cd-verdict';
+    verdict.textContent=right?'Верно':'Проверьте выбор';
+    button.append(verdict);
+    response.innerHTML=CourseArt.icon(right?'check':'back')+
+      `<div><b>${right?'Верно.':'Попробуйте ещё раз.'}</b> ${esc(right?why:diagramHints[key])}</div>`;
+  });
 }
 
 function renderSequence(figure,d,icon){
@@ -286,6 +312,10 @@ function renderSequence(figure,d,icon){
     next.disabled=n===messages.length-1;
     chart.querySelector('.cd-controls b').textContent=`Шаг ${n+1} из ${messages.length}`;
     const [a,b,,note]=messages[n];
+    chart.querySelectorAll('.cd-actors b').forEach((el,i)=>{
+      el.classList.toggle('cd-source',i===a);
+      el.classList.toggle('cd-target',i===b);
+    });
     chart.querySelector('.cd-note').innerHTML=`<strong>${esc(d.actors[a])} → ${esc(d.actors[b])}.</strong> ${esc(note)}`;
   }
   prev.onclick=()=>show(current-1);

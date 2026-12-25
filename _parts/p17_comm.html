@@ -740,7 +740,7 @@ Content-Type: application/json
        ],
        note:'<b>Где применяют.</b> Между своими сервисами внутри периметра. Наружу, в браузер, gRPC напрямую не ходит — нужен прокси (grpc-web), и обычно проще отдать наружу обычный REST через шлюз.'},
      code:"// ─── КОНТРАКТ: stock.proto ───\nsyntax = \"proto3\";\n\nservice Inventory {\n  rpc GetStock (StockRequest) returns (StockReply);\n  rpc WatchStock (StockRequest) returns (stream StockReply);  // поток\n}\n\nmessage StockRequest { string sku = 1; }\nmessage StockReply {\n  string sku       = 1;\n  int32  available = 2;\n  int32  reserved  = 3;\n}\n\n// ─── КЛИЕНТ (код сгенерирован, писать не надо) ───\nvar reply = inventoryStub\n        .withDeadlineAfter(800, MILLISECONDS)\n        .getStock(StockRequest.newBuilder().setSku(\"SKU-42\").build());\nint free = reply.getAvailable();\n\n// ─── СЕРВЕР ───\n@Override\npublic void getStock(StockRequest req, StreamObserver<StockReply> obs) {\n    obs.onNext(StockReply.newBuilder()\n            .setSku(req.getSku())\n            .setAvailable(repo.available(req.getSku()))\n            .build());\n    obs.onCompleted();\n}",
-     wire:"по проводу летит не текст, а двоичная упаковка:\n\n  0A 06 53 4B 55 2D 34 32 10 03 18 01\n  └┬┘└─────┬──────┘ └┬─┘ └┬─┘\n   │       │         │    └─ поле 3 (reserved) = 1\n   │       │         └────── поле 2 (available) = 3\n   │       └──────────────── \"SKU-42\"\n   └──────────────────────── поле 1 (sku), тип «строка»\n\n12 байт против 74 байт того же JSON\n\nномера полей (= 1, = 2) — вот почему можно\nпереименовать поле, не сломав никого:\nпо проводу летит НОМЕР, а не имя",
+     wire:[['file','0A 06 · поле 1','Строка, длина 6 байт'],['tag','53 4B 55 2D 34 32','sku = SKU-42'],['stock','10 03 · поле 2','available = 3'],['lock','18 01 · поле 3','reserved = 1']],
      good:'Втрое быстрее и компактнее REST. Контракт проверяется компилятором. Потоки из коробки. Отличная поддержка версионирования.',
      bad:'Не посмотришь в браузере, не вызовешь curl-ом. Нужны отдельные инструменты отладки. Через браузер напрямую не работает.',
      when:'Частые вызовы между своими сервисами, особенно когда важна задержка. Потоковая передача.',
@@ -781,7 +781,7 @@ Content-Type: application/json
        ],
        note:'<b>Главное отличие от события:</b> здесь отправитель <b>знает получателя</b> и говорит ему, что сделать. Это команда, просто отложенная. Получатель ровно один.'},
      code:"// ─── ОТПРАВИТЕЛЬ ───\nrabbit.convertAndSend(\"email.send\", new SendEmail(\n    order.customerEmail(), \"order-placed\", order.id()));\n// метод возвращается СРАЗУ, письмо ещё не отправлено\n\n// ─── ОБРАБОТЧИК ───\n@RabbitListener(queues = \"email.send\", concurrency = \"5\")\npublic void handle(SendEmail cmd) {\n    // защита от повтора обязательна: сообщение может прийти дважды\n    if (sentRepo.exists(cmd.dedupKey())) return;\n\n    mailer.send(cmd.to(), template(cmd.template()));\n    sentRepo.save(cmd.dedupKey());\n}   // метод вернулся без исключения → ack уходит сам\n\n// ─── НАСТРОЙКА ОЧЕРЕДИ НЕУДАЧНИКОВ ───\nQueueBuilder.durable(\"email.send\")\n    .withArgument(\"x-dead-letter-exchange\", \"dlx\")\n    .withArgument(\"x-delivery-limit\", 5)\n    .build();",
-     wire:"сообщение в очереди:\n\n{\n  \"messageId\": \"msg-7d31\",          ← для защиты от повторов\n  \"type\": \"SendEmail\",\n  \"to\": \"p@mail.ru\",\n  \"template\": \"order-placed\",\n  \"orderId\": \"ord-77\",\n  \"attempt\": 1,\n  \"createdAt\": \"2026-09-20T14:03:11Z\"\n}\n\nсостояния одной задачи:\n  в очереди → выдана обработчику → ack  ✓ удалена\n                     └──── нет ack ────► возвращена в очередь\n                     └── 5 неудач ─────► очередь неудачников",
+     wire:"сообщение в очереди:\n\n{\n  \"messageId\": \"msg-7d31\",          ← для защиты от повторов\n  \"type\": \"SendEmail\",\n  \"to\": \"p@mail.ru\",\n  \"template\": \"order-placed\",\n  \"orderId\": \"ord-77\",\n  \"attempt\": 1,\n  \"createdAt\": \"2026-09-20T14:03:11Z\"\n}", states:true,
      good:'Пользователь не ждёт. Пики нагрузки сглаживаются: очередь копит, обработчики разгребают. Упал получатель — задачи ждут его возвращения.',
      bad:'Отправитель не знает результата. Нужна защита от повторов. Появляется очередь, за которой надо следить (длина, возраст, неудачники).',
      when:'Действие занимает больше сотни миллисекунд и не нужно пользователю немедленно: письма, отчёты, картинки, выгрузки, индексация.',
@@ -925,7 +925,9 @@ Content-Type: application/json
       '<h3 style="margin:14px 0 6px;font-size:13.5px">Как идёт разговор — жмите «Дальше» или тыкайте в стрелки</h3>' +
       '<div id="cm-seq"></div>' +
       '<h3 style="margin:16px 0 6px;font-size:13.5px">Что летит по проводу</h3>' +
-      '<pre class="json" style="font-size:12px;margin:0 0 12px">' + esc(x.wire) + '</pre>' +
+      CourseArt.example(x.wire,'group') +
+      (Array.isArray(x.wire)?'<p>Итого 12 байт. В данных Protobuf передаются номера полей. Поэтому имя поля можно изменить, сохранив номер и совместимый тип.</p>':'') +
+      (x.states?CourseArt.route([['check','Получен ACK','Удалить задачу','good'],['back','Нет ACK','Вернуть в очередь','warn'],['warn','Пять неудач','Перенести в DLQ','bad']],'group'):'') +
       '<h3 style="margin:0 0 6px;font-size:13.5px">Код с обеих сторон</h3>' +
       '<pre class="json" style="font-size:12px;margin:0 0 12px">' + esc(x.code) + '</pre>' +
       '<div class="lgrid">' +
