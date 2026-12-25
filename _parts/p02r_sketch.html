@@ -1,6 +1,6 @@
 <style>
   /* «Доска» — схема по шагам в рисованном стиле (Rough.js) */
-  .fl-sketch .sk-layer{position:absolute; inset:0; pointer-events:none; overflow:visible; z-index:0}
+  .fl-sketch .sk-layer{position:absolute; inset:0; width:100%;height:100%;pointer-events:none; overflow:visible; z-index:0}
   .fl-sketch .fl-node{border-color:transparent!important; box-shadow:none!important; background:transparent; opacity:.6; z-index:1}
   .fl-sketch .fl-node.on, .fl-sketch .fl-node.lit{opacity:1}
   .fl-sketch .fl-n{font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",cursive; font-weight:700; font-size:13px}
@@ -93,7 +93,9 @@ function renderSketchFlow(host, spec){
     lastArrows = now;
   }
   const schedule = () => { if(!raf) raf = requestAnimationFrame(draw); };
-  new MutationObserver(schedule).observe(canvas, {subtree: true, attributes: true, attributeFilter: ['class'], childList: true});
+  new MutationObserver(changes=>{
+    if(changes.some(c=>!svg.contains(c.target))) schedule();
+  }).observe(canvas, {subtree: true, attributes: true, attributeFilter: ['class'], childList: true});
   if(window.ResizeObserver) new ResizeObserver(schedule).observe(canvas);
   schedule();
 }

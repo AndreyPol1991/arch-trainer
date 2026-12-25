@@ -397,7 +397,7 @@
   const topicOf = go => { const t = TOPICS.find(x => x.p.includes(go)); return t ? t.id : ''; };
   const tabName = id => {
     const t = document.querySelector('.tab[data-tab=\"' + id + '\"]');
-    return t ? t.textContent.replace(/^\s*[\d]+\s*·\s*/, '').trim() : id;
+    return t ? t.dataset.title || t.textContent.replace(/^\s*[\d]+\s*·\s*/, '').trim() : id;
   };
 
   const ITEMS = G.map(g => {

@@ -1048,29 +1048,7 @@
              {t:'Опрашивать сервер каждые 100 мс, готов ли ответ', why:'Сотня пустых запросов, а показывать по-прежнему нечего до самого конца.'}],
        why:'Поток меняет ощущение: человек начинает читать, пока модель дописывает. Поэтому в требованиях отдельно стоит «задержка до первого слова».'}
     ];
-    const root = document.getElementById('aix-fail'), solved = new Set();
-    document.getElementById('aix-fail-total').textContent = Q.length;
-    root.className = 'role-list';
-    root.innerHTML = Q.map((it, i) => '<div class="rtask" data-i="' + i + '"><div class="rq2">' + it.q + '</div><div class="rbtns">' +
-      shuffleBy(it.opts, it.q).map(j => '<button class="rb" data-j="' + j + '">' + esc(it.opts[j].t) + '</button>').join('') + '</div><div class="rwhy"></div></div>').join('');
-    root.addEventListener('click', e => {
-      const btn = e.target.closest('.rb'); if(!btn || btn.disabled) return;
-      const task = btn.closest('.rtask'), i = +task.dataset.i, o = Q[i].opts[+btn.dataset.j], why = task.querySelector('.rwhy');
-      why.classList.add('show');
-      if(o.ok){
-        task.querySelectorAll('.rb').forEach(b => { b.disabled = true; });
-        btn.classList.add('correct');
-        why.innerHTML = '<b style="color:var(--ok)">Верно. </b>' + Q[i].why;
-        solved.add(i);
-        document.getElementById('aix-fail-score').textContent = solved.size;
-        Progress.report(KEY, solved.size);
-        if(solved.size === Q.length) confetti(26);
-      } else {
-        btn.classList.add('wrong'); btn.disabled = true;
-        Progress.miss(KEY, root);
-        why.innerHTML = '<b style="color:var(--danger)">Не то. </b>' + o.why + ' <span style="color:var(--faint)">Выберите другой вариант.</span>';
-      }
-    });
+    renderTasks('aix-fail', Q, KEY, 'aix-fail-total');
     Progress.register(KEY, Q.length, 'ИИ-система: отказы в сценарии');
   })();
 

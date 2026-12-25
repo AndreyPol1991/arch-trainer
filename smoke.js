@@ -9,6 +9,8 @@ const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,virtua
 const w=dom.window, d=w.document;
 w.Element.prototype.scrollIntoView=function(){};
 w.HTMLElement.prototype.scrollIntoView=function(){};
+w.HTMLDialogElement.prototype.showModal ??= function(){this.open=true;};
+w.HTMLDialogElement.prototype.close ??= function(){this.open=false;};
 w.HTMLCanvasElement.prototype.getContext=()=>({clearRect(){},save(){},translate(){},rotate(){},fillRect(){},restore(){},set fillStyle(v){}});
 setTimeout(()=>{
   const tabs=[...d.querySelectorAll('.tab')];

@@ -1,0 +1,88 @@
+<script>
+(() => {
+  const map=document.getElementById('scheme-ctxmap-shop');
+  if(!map) return;
+  const {icon}=CourseArt;
+  const nodes=[
+    ['size','Подбор размера'],['order','Заказы'],['back','Возвраты'],['stock','Склад'],
+    ['shop','Каталог'],['tag','Прайсы'],['order','Заказы'],['db','Склад 1С'],
+    ['team','Все команды'],['key','Платформа входа']
+  ];
+  // Концы стрелок заданы в порядке передачи сообщения. Номера узлов задают позиции на доске.
+  const links=[
+    {a:0,b:1,edge:'Партнёрство',name:'Совместное решение',both:true,
+      normal:['Размер: 42','«Подбор» рекомендует размер. «Заказы» записывают число в заказ.','Обе команды согласуют формат ответа.'],
+      action:'Добавить уверенность прогноза',
+      change:['Размер: 42 · уверенность: 91 %','Если заменить число объектом, старая версия «Заказов» не сможет его прочитать.','Сначала «Заказы» учатся читать оба формата. Затем «Подбор» включает новый ответ.']},
+    {a:2,b:0,edge:'Событие',name:'Событие о возврате',
+      normal:['Заказ № 318 · мал размер','«Возвраты» сообщают, что покупателю тесно. «Подбор» учитывает причину при следующей рекомендации.','Отправитель публикует факт и не ждёт пересчёта модели.'],
+      action:'Задержать доставку события',
+      change:['Событие ждёт в очереди','Возврат уже принят. Пока сообщение не дошло, рекомендации опираются на старые данные.','«Подбор» догоняет очередь и проверяет номер события, чтобы не учесть возврат дважды.']},
+    {a:1,b:3,edge:'Запрос',name:'Заказчик и поставщик',
+      normal:['Резерв · пара 42 · 1 шт.','«Заказы» просят оставить пару для Анны. Только «Склад» может подтвердить резерв.','«Заказы» формулируют потребность. «Склад» отвечает за интерфейс резерва.'],
+      action:'Запросить номер полки',
+      change:['Новое поле: полка B-12','Сборщику нужна ячейка. «Заказы» обсуждают новое поле со «Складом» и договариваются о сроке.','«Склад» добавляет поле в ответ. До обновления «Заказы» должны работать и без него.']},
+    {a:5,b:4,edge:'Файл цен',name:'Чужой формат',
+      normal:['SKU-42 · price = 4 990','Поставщик рассылает один прайс всем магазинам. «Каталог» читает его колонки напрямую.','Команда каталога принимает названия полей поставщика. Такое отношение называют «конформист».'],
+      action:'Переименовать колонку',
+      change:['price → retail_price','Загрузчик ищет прежнее имя и отклоняет файл. На витрине осталась вчерашняя цена.','Команда каталога исправляет импорт и повторяет загрузку. Другие магазины делают это у себя.']},
+    {a:7,b:6,edge:'Перевод',name:'Защитный слой (ACL)',
+      normal:['Код 3 → «Оплачено»','Старая 1С отдаёт числовой статус. Адаптер переводит его в понятное «Заказам» значение.','Числовые коды остаются на границе. Внутри «Заказов» действует собственный словарь.'],
+      action:'Изменить код в 1С',
+      change:['Код 7 → «Оплачено»','В новой версии 1С оплату обозначают семёркой. Значение статуса для магазина не изменилось.','После проверки справочника меняем таблицу перевода и тест адаптера. Логика заказа остаётся прежней.']},
+    {a:8,b:9,edge:'Заявка',name:'Общая платформа',
+      normal:['12 команд · единый вход','Сайт и приложение используют один сервис входа. За него отвечает команда платформы.','Владелец платформы ведёт общую очередь запросов и объявляет сроки.'],
+      action:'Предложить вход по биометрии',
+      change:['Новая заявка · 11 в работе','Команда сайта хочет биометрию к распродаже. У платформы уже запланированы другие задачи.','Уточняем дату и оставляем действующий вход для первого релиза. Поддерживать второй сервис входа не придётся.']}
+  ];
+  const board=map.querySelector('.shop-board'),select=map.querySelector('select');
+  const detail=map.querySelector('.shop-detail'),change=map.querySelector('.shop-change');
+  const [prev,next]=map.querySelectorAll('.shop-pager button');
+  const token=i=>`<span class="art-symbol">${icon(nodes[i][0])}</span><span>${nodes[i][1]}</span>`;
+  const endpoints=l=>`${nodes[l.a][1]} ${l.both?'↔':'→'} ${nodes[l.b][1]}`;
+  const line=(l,i)=>{
+    const vertical=i===1||i===2;
+    return `<button type="button" class="shop-edge${vertical?' vertical':''}${l.a>l.b?' reverse':''}${l.both?' both':''}" data-edge="${i}"
+      aria-label="${endpoints(l)}. ${l.edge}"><i></i><span>${l.edge}</span></button>`;
+  };
+  board.innerHTML=nodes.map((_,i)=>`<button type="button" class="shop-node" data-node="${i}" style="grid-area:${i<2?1:Math.floor(i/2)+2}/${i%2?3:1}">${token(i)}</button>`).join('')+links.map(line).join('');
+  select.innerHTML=links.map((l,i)=>`<option value="${i}">${i+1}. ${l.edge}</option>`).join('');
+  prev.innerHTML=icon('prev');next.innerHTML=icon('next');
+  let index=0,changed=false;
+  function show(n,after=false){
+    index=n;changed=after;
+    const link=links[n];
+    select.value=String(n);
+    map.classList.toggle('shop-after',after);
+    for(const node of board.querySelectorAll('.shop-node')){
+      const id=Number(node.dataset.node);
+      node.classList.toggle('active',id===link.a||id===link.b);
+    }
+    for(const edge of board.querySelectorAll('.shop-edge')){
+      edge.setAttribute('aria-pressed',String(Number(edge.dataset.edge)===n));
+    }
+    map.querySelector('.shop-pager span').textContent=`Связь ${n+1} из ${links.length}`;
+    map.querySelector('.shop-pair').innerHTML=`<div>${token(link.a)}</div><span>${link.both?'↔':'→'}</span><div>${token(link.b)}</div>`;
+    const [sample,description,rule]=after?link.change:link.normal;
+    detail.innerHTML=`<strong>${link.name}</strong><div class="shop-endpoints">${endpoints(link)}</div>
+      <div class="shop-sample">${icon(after?'bolt':'bus')}<span>${sample}</span></div>
+      <div>${description}</div><div class="shop-rule"><b>${after?'Что делать':'Договорённость'}</b>${rule}</div>`;
+    change.innerHTML=icon(after?'back':'play')+(after?'Вернуть как было':link.action);
+    change.setAttribute('aria-pressed',String(after));
+  }
+  board.onclick=e=>{
+    const edge=e.target.closest('.shop-edge'),node=e.target.closest('.shop-node');
+    if(edge) show(Number(edge.dataset.edge));
+    if(node){
+      const id=Number(node.dataset.node);
+      const choices=links.flatMap((l,i)=>l.a===id||l.b===id?[i]:[]);
+      show(choices[(choices.indexOf(index)+1)%choices.length]);
+    }
+  };
+  select.onchange=()=>show(select.selectedIndex);
+  change.onclick=()=>show(index,!changed);
+  prev.onclick=()=>show((index+links.length-1)%links.length);
+  next.onclick=()=>show((index+1)%links.length);
+  show(0);
+})();
+</script>

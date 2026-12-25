@@ -1,33 +1,31 @@
-<header class="top">
+<header class="top" id="course-head">
   <div class="head-inner">
     <div class="topbar">
-      <button class="navbtn" id="nav-open" type="button" aria-controls="nav-drawer" aria-expanded="false"><span class="ham" aria-hidden="true">☰</span><span class="nl">Разделы</span></button>
-      <a class="amp-mark" href="https://ampschool.ru/practice" title="Школа AMP — все тренажёры"><i>AMP</i><span>Школа мышления</span></a>
-      <div class="brand">
-        <h1>Архитектура ПО</h1>
-        <p class="sub">Интерактивный тренажёр — режем монолит, запускаем сагу, роняем сервисы и смотрим, что будет</p>
-      </div>
-      <div class="navcur">
-        <button class="navstep" id="nav-prev" type="button" aria-label="Предыдущий раздел">←</button>
-        <button class="navwhere" id="nav-where" type="button" aria-label="Открыть список разделов"><span class="g" id="nav-group"></span><b id="nav-title"></b></button>
-        <button class="navstep" id="nav-next" type="button" aria-label="Следующий раздел">→</button>
-      </div>
-    </div>
-    <div class="pbar-wrap">
-      <div class="pbar"><div class="pfill" id="pg-fill"></div></div>
-      <span class="plab">Прогресс: <b id="pg-lab">0%</b> · <span id="pg-pts">0 / 0</span></span>
+      <button class="navbtn" id="nav-open" type="button" aria-label="Разделы курса" title="Разделы курса" aria-controls="nav-drawer" aria-expanded="false" data-ui="menu">☰</button>
+      <button class="navwhere" id="nav-where" type="button" title="Поиск по курсу">
+        <span class="course-short">Архитектура ПО</span>
+        <span id="nav-group"></span><span data-ui="right"></span><b id="nav-title"></b>
+      </button>
+      <button id="course-reader" class="course-tool" title="Крупный текст" aria-label="Крупный текст" aria-pressed="false">Аа</button>
+      <span id="course-theme"></span>
+      <span class="course-divider"></span>
+      <button class="navstep" id="nav-prev" type="button" aria-label="Предыдущий раздел" data-ui="left">←</button>
+      <button class="navstep" id="nav-next" type="button" aria-label="Следующий раздел" data-ui="right">→</button>
     </div>
   </div>
 </header>
 <div class="nav-scrim" id="nav-scrim"></div>
-<nav class="nav-drawer" id="nav-drawer" role="tablist" aria-label="Разделы">
+<nav class="nav-drawer" id="nav-drawer" aria-label="Разделы курса">
   <div class="nav-top">
     <div class="nav-head">
-      <b>Разделы</b><span class="nav-count" id="nav-count"></span>
-      <button class="nav-x" id="nav-close" type="button" aria-label="Закрыть список">✕</button>
+      <a class="amp-mark" href="https://ampschool.ru/practice" title="Школа AMP — все тренажёры" aria-label="AMP School — все тренажёры"><i>AMP</i></a>
+      <div><b>Архитектура ПО</b><small id="nav-count">Интерактивный курс</small></div>
+      <button class="nav-x" id="nav-close" type="button" aria-label="Закрыть список" data-ui="close">✕</button>
     </div>
-    <input class="nav-q" id="nav-q" type="search" placeholder="Найти раздел: kafka, raft, sql…" aria-label="Поиск раздела">
+    <label class="course-search"><span data-ui="search"></span><input class="nav-q" id="nav-q" type="search" placeholder="Поиск по курсу" aria-label="Поиск по разделам и главам"><kbd>/</kbd></label>
+    <button id="course-resume" hidden type="button"><span data-ui="bookmark"></span><span></span></button>
   </div>
+  <div id="course-list" role="tablist" aria-orientation="vertical" aria-label="Разделы">
   <div class="nav-group">
     <div class="nav-gt">🏠 Основы и стили</div>
       <button class="tab" role="tab" aria-selected="true"  data-tab="layers"  style="--tabcol:var(--nt)"><span class="dot"></span>0 · Слои предприятия</button>
@@ -126,7 +124,13 @@
       <button class="tab" role="tab" aria-selected="false" data-tab="capstone" style="--tabcol:var(--ms)"><span class="dot"></span>60 · Капстоун 🏗</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="gloss"   style="--tabcol:var(--nt)"><span class="dot"></span>Глоссарий</button>
   </div>
-  <p class="nav-empty" id="nav-empty" hidden>Ничего не нашлось.</p>
+  </div>
+  <div class="nav-empty" id="nav-empty" hidden>По этому запросу нет разделов. Попробуйте «базы», «API» или «кеш».<button id="course-clear" type="button">Показать все разделы</button></div>
+  <div class="course-total">
+    <div><b>Мой прогресс</b><strong id="pg-lab">0%</strong></div>
+    <div class="pbar"><div class="pfill" id="pg-fill"></div></div>
+    <div><span id="pg-pts"></span><button id="course-report" type="button" title="Сформировать и скачать результат">Сдать <span data-ui="export"></span></button></div>
+  </div>
 </nav>
 
 <script>
@@ -136,7 +140,7 @@
    Всё остальное — самостоятельные сценарии, каждый в своём IIFE рядом
    со своей вкладкой. Файл читается сверху вниз как учебник.
    ────────────────────────────────────────────────────────────────────── */
-const $  = s => document.querySelector(s);
+const $  = s => /^#[\w-]+$/.test(s) ? document.getElementById(s.slice(1)) : document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
@@ -154,7 +158,11 @@ function msg(el, kind, text){
 var Progress = (function(){
   const KEY = 'arch-progress-v1';
   let data = {};
-  try { data = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ data = {}; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    if(saved && typeof saved === 'object' && !Array.isArray(saved))
+      data = Object.fromEntries(Object.entries(saved).filter(([,n]) => Number.isFinite(n) && n >= 0));
+  } catch(e){ data = {}; }
   const reg = {};
   const LABELS = {};
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} }
@@ -162,19 +170,22 @@ var Progress = (function(){
     const keys = Object.keys(reg);
     const max = keys.reduce((s,k) => s + reg[k], 0);
     const got = keys.reduce((s,k) => s + Math.min(data[k] || 0, reg[k]), 0);
-    const pct = max ? Math.round(got / max * 100) : 0;
+    const pct = max ? Math.floor(got / max * 100) : 0;
     const f = document.getElementById('pg-fill'),
           l = document.getElementById('pg-lab'),
           p = document.getElementById('pg-pts');
-    if(f) f.style.width = pct + '%';
-    if(l) l.textContent = pct + '%';
+    if(f) f.style.width = (max ? got / max * 100 : 0) + '%';
+    if(l) l.textContent = got && !pct ? '<1%' : pct + '%';
     if(p) p.textContent = got + ' / ' + max + ' баллов';
   }
   return {
     register(key, max, label){ reg[key] = max; if(label) LABELS[key] = label; bridge.place(key); draw(); },
     report(key, val){
       if(!(key in reg)) reg[key] = val;
-      if((data[key] || 0) < val){ data[key] = val; save(); }
+      if((data[key] || 0) < val){
+        data[key] = val; save();
+        document.dispatchEvent(new CustomEvent('course:score', {detail:key}));
+      }
       draw();
       bridge.check();
     },
@@ -184,7 +195,7 @@ var Progress = (function(){
     /* открыта ступень подсказки n (с единицы) у задания с ключом key. Нужна мосту для hints. */
     hint(key, n){ bridge.hint(key, n); },
     hintLevel(key){ return bridge.hintLevel(key); },
-    reset(){ data = {}; save(); bridge.reset(); draw(); },
+    reset(){ data = {}; save(); bridge.reset(); draw(); document.dispatchEvent(new Event('course:reset')); },
     get data(){ return {...data}; },
     get reg(){ return {...reg}; },
     labels: LABELS, draw,
@@ -460,7 +471,7 @@ function confetti(n){
 /* ---------- раскрывающиеся нумерованные списки ---------- */
 function dbCard(st){
   return '<div class="skout" style="margin-top:10px"><h4>' + st.t + '</h4>' +
-    (st.a ? '<pre class="json" style="font-size:12px;margin:8px 0">' + esc(st.a.join('\n')) + '</pre>' : '') +
+    (st.a ? CourseArt.example(st.a,st.layout) : '') +
     '<div class="note' + (st.ok ? ' good' : st.warn ? ' warn' : '') + '" style="margin:0">' + st.d + '</div></div>';
 }
 function dbStepper(p, getList, tail){
@@ -500,9 +511,9 @@ function renderWhy(rootId, w){
     (w.life ? '<div class="note good" style="margin:0 0 12px"><b>Житейски:</b> ' + w.life + '</div>' : '') +
     '<div class="grid2" style="align-items:start">' +
       '<div class="box" style="border-color:var(--danger)">' +
-        '<h4 style="color:var(--danger)">❌ Что будет, если этого НЕ делать</h4>' + li(w.no) + '</div>' +
+        '<h4 style="color:var(--danger)">Что может пойти не так</h4>' + li(w.no) + '</div>' +
       '<div class="box" style="border-color:var(--ok)">' +
-        '<h4 style="color:var(--ok)">✅ Что получаем, если делать</h4>' + li(w.yes) + '</div>' +
+        '<h4 style="color:var(--ok)">Что изменится</h4>' + li(w.yes) + '</div>' +
     '</div>' +
     (w.fix ? '<h3 style="margin:16px 0 7px;font-size:13.5px">Что именно это улучшает</h3>' +
       '<div class="lgrid">' + w.fix.map(f => '<b>' + f[0] + '</b><div>' + f[1] + '</div>').join('') + '</div>' : '') +
@@ -533,11 +544,11 @@ function renderFlow(host, spec){
         ).join('') +
       '</div>' +
       (steps.length ? '<div class="fl-bar">' +
-        '<button class="ghost" data-f="prev">←</button>' +
+        '<button class="ghost" data-f="prev" aria-label="Предыдущий шаг">←</button>' +
         '<button class="act" data-f="next">Дальше →</button>' +
-        '<button class="ghost" data-f="play">▶</button>' +
+        '<button class="ghost" data-f="play" aria-label="Воспроизвести шаги" aria-pressed="false">▶</button>' +
         '<span class="skstep" data-f="lab"></span></div>' +
-        '<div class="fl-say" data-f="say"></div>' : '') +
+        '<div class="fl-say" data-f="say" aria-live="polite"></div>' : '') +
     '</div>';
 
   if(!steps.length){
@@ -548,6 +559,23 @@ function renderFlow(host, spec){
   const gaps  = [...root.querySelectorAll('.fl-arrows')];
   const say   = root.querySelector('[data-f=say]');
   const lab   = root.querySelector('[data-f=lab]');
+  const play  = root.querySelector('[data-f=play]');
+  for(const node of nodes){
+    const matches=steps.flatMap((step,i)=>step.on?.includes(node.dataset.id)?[i]:[]);
+    if(!matches.length) continue;
+    node.tabIndex=0;
+    node.setAttribute('role','button');
+    node.title='Перейти к шагу: '+matches.map(i=>i+1).join(', ');
+    node.onclick=e=>{
+      e.stopPropagation();
+      stop();
+      cur=matches.find(i=>i>cur)??matches[0];
+      paint();
+    };
+    node.onkeydown=e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();node.click();}
+    };
+  }
 
   function paint(){
     const st = steps[cur] || {};
@@ -557,6 +585,7 @@ function renderFlow(host, spec){
     nodes.forEach(n => {
       n.classList.toggle('on', on.has(n.dataset.id));
       n.classList.toggle('lit', lit.has(n.dataset.id));
+      if(n.hasAttribute('role')) n.setAttribute('aria-pressed',String(on.has(n.dataset.id)));
     });
     gaps.forEach((g, gi) => {
       const arr = (st.arr || []).filter(a => (a.gap === undefined ? gi === 0 : a.gap === gi));
@@ -567,9 +596,13 @@ function renderFlow(host, spec){
     say.className = 'fl-say' + (st.k ? ' ' + st.k : '');
     say.innerHTML = st.d || '';
     lab.textContent = (cur + 1) + ' / ' + steps.length;
+    root.querySelector('[data-f=prev]').disabled=cur===0;
+    root.querySelector('[data-f=next]').disabled=cur===steps.length-1;
   }
-  function stop(){ if(timer){ clearInterval(timer); timer = null;
-    const b = root.querySelector('[data-f=play]'); if(b) b.textContent = '▶'; } }
+  function stop(){
+    clearInterval(timer);timer=null;
+    play.textContent='▶';play.setAttribute('aria-pressed','false');
+  }
   root.addEventListener('click', e => {
     const b = e.target.closest('button[data-f]'); if(!b) return;
     e.stopPropagation();
@@ -578,12 +611,14 @@ function renderFlow(host, spec){
     if(k === 'prev'){ stop(); cur = Math.max(cur - 1, 0); paint(); }
     if(k === 'play'){
       if(timer){ stop(); return; }
-      if(cur >= steps.length - 1) cur = 0;
+      if(cur >= steps.length - 1){cur = 0; paint();}
       b.textContent = '⏸';
+      b.setAttribute('aria-pressed','true');
       timer = setInterval(() => {
-        if(cur >= steps.length - 1){ stop(); return; }
+        if(!root.isConnected || cur >= steps.length - 1){ stop(); return; }
         cur++; paint();
-      }, 1400);
+        if(cur===steps.length-1) stop();
+      }, 2800);
     }
   });
   paint();
@@ -593,11 +628,14 @@ function renderNum(rootId, items){
   const root = document.getElementById(rootId); if(!root) return;
   root.className = 'numlist';
   root.innerHTML = items.map((it,i) =>
-    '<div class="numitem"><div class="n">'+(i+1)+'</div><div style="flex:1">'+
+    '<div class="numitem" tabindex="0" role="button" aria-expanded="false"><div class="n">'+(i+1)+'</div><div style="flex:1">'+
     '<div class="t2">'+it.t+'</div><div class="d">'+it.d+'</div></div>'+
     '<div class="chev">▾</div></div>').join('');
   root.addEventListener('click', e => {
-    const it = e.target.closest('.numitem'); if(it) it.classList.toggle('open');
+    const it = e.target.closest('.numitem'); if(it) it.setAttribute('aria-expanded', it.classList.toggle('open'));
+  });
+  root.addEventListener('keydown', e => {
+    if(e.target.matches('.numitem') && ['Enter',' '].includes(e.key)){ e.preventDefault(); e.target.click(); }
   });
 }
 
@@ -646,66 +684,97 @@ function shuffleBy(arr, seedText){
 }
 
 /* ---------- универсальный движок мини-заданий ---------- */
+function bindExercises(root, scoreId, exercises){
+  const key = 'arch-solved-v1:' + root.id;
+  const solved = new Set();
+  const counter = scoreId && document.getElementById(scoreId===root.id ? scoreId+'-score' : scoreId);
+  const tasks = [...root.querySelectorAll(':scope > .rtask')];
+  const correct = (button, item) => button.dataset[item.field] === item.value;
+  function show(task, choice, restore){
+    const index = +task.dataset.i, item = exercises[index];
+    const buttons = [...task.querySelectorAll('.rb')];
+    const answer = buttons.find(button => correct(button, item));
+    if(!answer) return;
+    const ok = correct(choice, item);
+    const why = task.querySelector('.rwhy');
+    why.classList.add('show');
+    const hint = item.options?.[choice.dataset.j]?.why;
+    if(!ok && hint){
+      choice.disabled=true;
+      choice.classList.add('wrong');
+      why.innerHTML='<b style="color:var(--danger)">Пока неверно. </b>'+hint+' Выберите другой вариант.';
+      Progress.miss(scoreId,root);
+      return;
+    }
+    for(const button of buttons){
+      button.disabled = true;
+      button.classList.toggle('correct', button === answer);
+      button.classList.toggle('wrong', !ok && button === choice);
+    }
+    why.innerHTML = (ok ? '<b style="color:var(--ok)">Верно. </b>'
+      : '<b style="color:var(--danger)">Правильный ответ: «'+esc(answer.textContent)+'». </b>')
+      + item.why + (ok ? '' : '<button type="button" class="course-again">Попробовать ещё раз</button>');
+    if(ok) solved.add(index);
+    if(counter) counter.textContent = solved.size;
+    if(restore) return;
+    if(!ok) Progress.miss(scoreId, root);
+    else {
+      try { localStorage.setItem(key, JSON.stringify([...solved].map(i=>[i,exercises[i].question]))); } catch{}
+      if(solved.size === exercises.length) confetti(26);
+    }
+    if(scoreId) Progress.report(scoreId, solved.size);
+  }
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch{}
+  if(Array.isArray(saved)) for(const row of saved){
+    if(!Array.isArray(row)) continue;
+    const [i,question] = row;
+    if(!Number.isInteger(i) || !tasks[i] || exercises[i].question !== question) continue;
+    const button = [...tasks[i].querySelectorAll('.rb')].find(b=>correct(b, exercises[i]));
+    if(button) show(tasks[i],button,true);
+  }
+  root.addEventListener('click', e => {
+    const button = e.target.closest('.rb,.course-again');
+    if(!button || button.disabled) return;
+    const task = button.closest('.rtask');
+    if(button.matches('.course-again')){
+      task.querySelectorAll('.rb').forEach(b=>{ b.disabled=false; b.classList.remove('correct','wrong'); });
+      const why = task.querySelector('.rwhy');
+      why.classList.remove('show'); why.replaceChildren();
+      task.querySelector('.rb').focus();
+    }else show(task,button,false);
+  });
+  document.addEventListener('course:reset', () => { try { localStorage.removeItem(key); } catch{} });
+}
 function renderTasks(rootId, items, scoreId, totalId){
   const root = document.getElementById(rootId); if(!root) return;
-  const solved = new Set();
   root.className = 'role-list';
   root.innerHTML = items.map((it,i) =>
     '<div class="rtask" data-i="'+i+'">' +
       (it.code ? '<pre class="json" style="margin-bottom:10px">'+esc(it.code)+'</pre>' : '') +
       '<div class="rq2">'+it.q+'</div>' +
       '<div class="rbtns">'+shuffleBy(it.opts, it.q).map(j => '<button class="rb" data-j="'+j+'">'+esc(it.opts[j].t)+'</button>').join('')+'</div>' +
-      '<div class="rwhy"></div></div>').join('');
+      '<div class="rwhy" role="status"></div></div>').join('');
   if(totalId) document.getElementById(totalId).textContent = items.length;
-  root.addEventListener('click', e => {
-    const btn = e.target.closest('.rb'); if(!btn || btn.disabled) return;
-    const task = btn.closest('.rtask');
-    const it = items[+task.dataset.i];
-    const chosen = it.opts[+btn.dataset.j], correct = it.opts.find(o => o.ok);
-    task.querySelectorAll('.rb').forEach(b => { b.disabled = true; if(it.opts[+b.dataset.j].ok) b.classList.add('correct'); });
-    if(!chosen.ok){ btn.classList.add('wrong'); Progress.miss(scoreId, root); }
-    const why = task.querySelector('.rwhy');
-    why.classList.add('show');
-    why.innerHTML = (chosen.ok
-      ? '<b style="color:var(--ok)">Верно. </b>'
-      : '<b style="color:var(--danger)">Не то — правильно «'+esc(correct.t)+'». </b>') + it.why;
-    if(chosen.ok){
-      solved.add(task.dataset.i);
-      if(solved.size === items.length) confetti(26);
-    }
-    if(scoreId){
-      document.getElementById(scoreId).textContent = solved.size;
-      Progress.report(scoreId, solved.size);
-    }
-  });
+  bindExercises(root,scoreId,items.map(it=>({
+    field:'j',value:String(it.opts.findIndex(o=>o.ok)),question:it.q,why:it.why,options:it.opts
+  })));
 }
 
 /* ─── универсальный «сортировщик по корзинам» (используется и дальше) ─── */
 function renderSort(rootId, items, buckets, scoreId, totalId){
   const root = document.getElementById(rootId); if(!root) return;
-  const solved = new Set();
   root.className = 'role-list';
   root.innerHTML = items.map((it,i) =>
     '<div class="rtask" data-i="'+i+'">' +
       '<div class="rq2">'+it.t+'</div>' +
       (it.s ? '<div style="font-size:13px;color:var(--muted);margin:-4px 0 9px">'+it.s+'</div>' : '') +
       '<div class="rbtns">'+buckets.map(b => '<button class="rb" data-b="'+b.id+'">'+esc(b.n)+'</button>').join('')+'</div>' +
-      '<div class="rwhy"></div></div>').join('');
+      '<div class="rwhy" role="status"></div></div>').join('');
   if(totalId) document.getElementById(totalId).textContent = items.length;
-  root.addEventListener('click', e => {
-    const btn = e.target.closest('.rb'); if(!btn || btn.disabled) return;
-    const task = btn.closest('.rtask'), it = items[+task.dataset.i];
-    const okId = it.bucket, chosen = btn.dataset.b;
-    task.querySelectorAll('.rb').forEach(b => { b.disabled = true; if(b.dataset.b === okId) b.classList.add('correct'); });
-    if(chosen !== okId){ btn.classList.add('wrong'); Progress.miss(scoreId, root); }
-    const why = task.querySelector('.rwhy');
-    why.classList.add('show');
-    const okName = buckets.find(b => b.id === okId).n;
-    why.innerHTML = (chosen === okId ? '<b style="color:var(--ok)">Верно. </b>'
-      : '<b style="color:var(--danger)">Правильно — «'+esc(okName)+'». </b>') + it.why;
-    if(chosen === okId){ solved.add(task.dataset.i); if(solved.size === items.length) confetti(26); }
-    if(scoreId){ document.getElementById(scoreId).textContent = solved.size; Progress.report(scoreId, solved.size); }
-  });
+  bindExercises(root,scoreId,items.map(it=>({
+    field:'b',value:String(it.bucket),question:it.t,why:it.why
+  })));
 }
 
 /* ─── лестница подсказок ───
@@ -757,45 +826,44 @@ function renderSeq(rootId, spec){
         S.map((st,k) => {
           const f = A.findIndex(x => x.id === st.from);
           const t = A.findIndex(x => x.id === st.to);
-          if(f === t){
-            return '<div class="sq-row future'+(st.fail?' sq-fail':'')+'" data-k="'+k+'">' +
-              '<div class="sq-n">'+(k+1)+'</div>' +
-              '<div class="sq-self" style="left:'+cx(f)+'%"></div>' +
-              '<div class="sq-lab" style="left:calc('+cx(f)+'% + 46px); max-width:40%; text-align:left">'+esc(st.l)+'</div>' +
-              (st.ms?'<div class="sq-ms" style="left:calc('+cx(f)+'% + 46px)">'+esc(st.ms)+'</div>':'') +
-            '</div>';
-          }
           const l = Math.min(cx(f), cx(t)), w = Math.abs(cx(t) - cx(f));
           const dir = t > f ? 'r' : 'l';
           const cls = st.k === 'ret' ? ' ret' : st.k === 'net' ? ' net' : '';
-          return '<div class="sq-row future'+(st.fail?' sq-fail':'')+'" data-k="'+k+'">' +
-            '<div class="sq-n">'+(k+1)+'</div>' +
-            '<div class="sq-line'+cls+'" style="left:'+l+'%; width:'+w+'%">' +
-              '<div class="sq-tip '+dir+'"></div></div>' +
-            '<div class="sq-lab" style="left:'+l+'%; width:'+w+'%">'+esc(st.l)+'</div>' +
-            (st.ms?'<div class="sq-ms" style="left:'+l+'%; width:'+w+'%; text-align:center">'+esc(st.ms)+'</div>':'') +
-          '</div>';
+          const direction=f===t?A[f].n:A[f].n+' → '+A[t].n;
+          const arrow=f===t ? `<span class="sq-self" style="left:${cx(f)}%"></span>` :
+            `<span class="sq-line${cls}" style="left:${l}%;width:${w}%"><span class="sq-tip ${dir}"></span></span>`;
+          return `<button type="button" class="sq-row future${st.fail?' sq-fail':''}" data-k="${k}"
+            aria-label="${esc(`${k+1}. ${direction}: ${st.l} ${st.ms||''}`)}">
+            <span class="sq-n">${k+1}</span><span class="sq-direction">${esc(direction)}</span>
+            <span class="sq-lab">${esc(st.l)}</span>${st.ms?`<span class="sq-ms">${esc(st.ms)}</span>`:''}
+            ${arrow}</button>`;
         }).join('') +
       '</div>' +
     '</div>' +
     '<div class="skbar">' +
-      '<button class="ghost" data-s="prev">←</button>' +
+      '<button class="ghost" data-s="prev" aria-label="Предыдущий шаг">←</button>' +
       '<button class="act" data-s="next">Дальше →</button>' +
       '<button class="ghost" data-s="play">▶ Прогнать</button>' +
       '<button class="ghost" data-s="all">Все стрелки</button>' +
       '<span class="skstep" data-s="lab"></span>' +
     '</div>' +
-    '<div data-s="out"></div>';
+    '<div data-s="out" aria-live="polite"></div>';
 
   const rows = [...root.querySelectorAll('.sq-row')];
   const acts = [...root.querySelectorAll('.sq-act')];
   const out  = root.querySelector('[data-s=out]');
   const lab  = root.querySelector('[data-s=lab]');
+  const bar  = root.querySelector('.skbar');
 
-  function paint(){
+  function paint(selectedRow){
+    // При выборе сообщения объяснение видно рядом с ним даже в длинном списке на телефоне.
+    (selectedRow || bar).after(out);
+    root.querySelector('[data-s=prev]').disabled=cur<0;
+    root.querySelector('[data-s=next]').disabled=cur===S.length-1;
     rows.forEach((r,k) => {
       r.classList.toggle('future', k > cur);
       r.classList.toggle('on', k === cur);
+      r.setAttribute('aria-pressed',String(k===cur));
     });
     const st = cur < 0 ? null : S[cur];
     acts.forEach((el,i) => el.classList.toggle('on',
@@ -803,11 +871,11 @@ function renderSeq(rootId, spec){
     lab.textContent = cur < 0 ? ('шагов: ' + S.length) : ('шаг ' + (cur+1) + ' из ' + S.length);
     if(!st){
       out.innerHTML = '<div class="console" style="margin-top:9px"><span class="ic">ℹ</span><span>' +
-        'Нажимайте «Дальше →», жмите ▶ или тыкайте прямо в стрелки на схеме.</span></div>';
+        'Выберите сообщение на схеме или нажмите «Дальше», чтобы пройти весь сценарий.</span></div>';
       return;
     }
     out.innerHTML = '<div class="skout" style="margin-top:9px"><h4>Шаг '+(cur+1)+'. '+esc(st.l)+'</h4>' +
-      '<div style="font-size:13px;color:var(--muted)">'+(st.d||'')+'</div>' +
+      '<div style="color:var(--muted)">'+(st.d||'')+'</div>' +
       ((st.ms || st.fail) ? '<div class="lgrid">' +
         (st.ms   ? '<b>сколько</b><div>'+esc(st.ms)+'</div>' : '') +
         (st.fail ? '<b>если сломается</b><div>'+st.fail+'</div>' : '') +
@@ -818,7 +886,7 @@ function renderSeq(rootId, spec){
 
   root.addEventListener('click', e => {
     const r = e.target.closest('.sq-row');
-    if(r){ stop(); cur = +r.dataset.k; paint(); return; }
+    if(r){ stop(); cur = +r.dataset.k; paint(r); return; }
     const b = e.target.closest('button[data-s]'); if(!b) return;
     const k = b.dataset.s;
     if(k === 'next'){ stop(); if(cur < S.length-1){ cur++; paint(); } }
@@ -826,12 +894,14 @@ function renderSeq(rootId, spec){
     if(k === 'all'){ stop(); cur = S.length-1; paint(); }
     if(k === 'play'){
       if(timer){ stop(); return; }
-      if(cur >= S.length-1) cur = -1;
+      if(cur < 0 || cur >= S.length-1) cur = 0;
+      paint();
       b.textContent = '⏸ Пауза';
       timer = setInterval(() => {
-        if(cur >= S.length-1){ stop(); return; }
+        if(!root.isConnected || root.closest('.panel:not(.active)') || cur >= S.length-1){ stop(); return; }
         cur++; paint();
-      }, 1100);
+        if(cur === S.length-1) stop();
+      }, 2600);
     }
   });
   paint();
@@ -843,8 +913,10 @@ function renderSeq(rootId, spec){
 function demoHTML(p){
   const d = p.dia || {};
   const btn = [];
-  if(d.before) btn.push(['b','Без паттерна']);
-  if(d.after)  btn.push(['a','С паттерном']);
+  const anti=p.g==='антипаттерны';
+  if(d.before) btn.push(['b',anti?'Проблема':'Без паттерна']);
+  if(d.after)  btn.push(['a',anti?'Исправление':'С паттерном']);
+  if(d.before && d.after) btn.push(['both','Сравнить']);
   if(p.code)   btn.push(['c','Код']);
   if(!btn.length) return '';
   const start = d.after ? 'a' : (d.before ? 'b' : 'c');
@@ -852,17 +924,23 @@ function demoHTML(p){
   return '<span class="lbl">Как это устроено</span>' +
     '<div class="pdemo" data-store="'+esc(JSON.stringify(store))+'">' +
       '<div class="seg sm">' + btn.map(x =>
-        '<button'+(x[0]===start?' class="on"':'')+' data-v="'+x[0]+'">'+x[1]+'</button>').join('') + '</div>' +
-      '<pre class="json pdout">'+esc(store[start])+'</pre>' +
+        '<button aria-pressed="'+(x[0]===start)+'"'+(x[0]===start?' class="on"':'')+' data-v="'+x[0]+'">'+x[1]+'</button>').join('') + '</div>' +
+      '<div class="pdout" aria-live="polite">'+CourseArt.example(store[start])+'</div>' +
       (d.note ? '<div class="pdnote">'+d.note+'</div>' : '') +
     '</div>';
 }
 function demoShow(btn){
   const box = btn.closest('.pdemo');
-  let store = {};
-  try { store = JSON.parse(box.dataset.store) || {}; } catch(e){}
-  [...btn.parentNode.children].forEach(x => x.classList.toggle('on', x === btn));
-  box.querySelector('.pdout').textContent = store[btn.dataset.v] || '';
+  const store=JSON.parse(box.dataset.store);
+  const key=btn.dataset.v;
+  for(const x of btn.parentNode.children){
+    x.classList.toggle('on',x===btn);
+    x.setAttribute('aria-pressed',String(x===btn));
+  }
+  const output=box.querySelector('.pdout');
+  if(key==='both'){
+    output.innerHTML=['b','a'].map(k=>`<b>${esc(box.querySelector(`[data-v="${k}"]`).textContent)}</b>${CourseArt.route(store[k])}`).join('');
+  }else output.innerHTML=key==='t'?CourseArt.folders(store.t):CourseArt.example(store[key]);
 }
 
 function renderPatterns(rootId, list, opts){
@@ -937,3 +1015,13 @@ document.addEventListener('click', e => {
 </script>
 
 <main class="wrap">
+  <div id="course-scene"></div>
+  <div id="course-tools" aria-label="Навигация по теме" role="navigation">
+    <button id="course-plan" aria-expanded="false" aria-controls="course-toc"><span data-ui="list"></span>Содержание<span id="course-amount"></span><span data-ui="down"></span></button>
+    <button id="course-intro" aria-expanded="false"><span data-ui="book"></span>Введение</button>
+    <button id="course-lab"><span data-ui="lab"></span>Практика</button>
+    <button id="course-quiz"><span data-ui="check"></span>Задания</button>
+    <button id="course-up" title="В начало темы" aria-label="В начало темы" data-ui="up">↑</button>
+    <div id="course-toc" hidden></div>
+    <div id="course-read-line"></div>
+  </div>

@@ -80,6 +80,25 @@
     .oax-pk-mem h5{margin:0 0 3px; font:700 9.5px var(--mono); text-transform:uppercase; letter-spacing:.03em; color:var(--faint)}
     .oax-pk-mem .n{color:var(--ink); font-weight:700} .oax-pk-mem .b{color:var(--danger); font-weight:700} .oax-pk-mem .g{color:var(--ok); font-weight:700}
     .oax-pk-mem.off{opacity:.25}
+    .oax-pk-mobile,.oax-pk-details{display:none}
+    .oax-wrap:has(>.oax-pk){container-type:inline-size}
+    @container (max-width:700px){
+      .oax-pk,.oax-pk.oax-n4{min-width:0;padding:3px}
+      .oax-pk-track,.oax-pk-node.off,.oax-pk-mem.off{display:none}
+      .oax-pk-mobile:not(:empty){display:block;background:var(--course-soft);color:var(--course-dark);border-radius:10px;padding:12px;margin-bottom:10px;font:620 14px/1.5 var(--sans)}
+      .oax-pk-mobile span{display:block;font:550 13px/1.5 var(--mono);margin-top:5px;overflow-wrap:anywhere}
+      .oax-pk-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+      .oax-pk-node{opacity:1;padding:9px}
+      .oax-pk-node .nm,.oax-pk-mem{font-size:13px}
+      .oax-pk-node .sb,.oax-pk-node .st{font-size:12px}
+      .oax-pk-node .st:empty{display:none}
+      .oax-pk-node:last-child:nth-child(odd){grid-column:1/-1}
+      .oax-pk-details{display:block;cursor:pointer;background:none;border:0;padding:12px 0;color:var(--course-green);font:620 14px/1.5 var(--sans)}
+      .oax-pk-details[aria-expanded=false]+.oax-pk-row{display:none}
+      .oax-pk-details+.oax-pk-row{grid-template-columns:1fr!important}
+      .oax-pk-mem{min-height:0;word-break:normal;overflow-wrap:anywhere;margin:0;padding:10px}
+      .oax-pk-mem h5{font-size:11px}
+    }
     @media (prefers-reduced-motion:reduce){.oax-pk-pkt{transition:none}}
 
     /* журнал */
@@ -168,7 +187,7 @@
 
   <!-- ─── глава 1 ─── -->
   <div class="card oax-ch" id="oax-ch1">
-    <h2><span class="tag">глава 1 · завязка</span> «Войти через…»: кто ты и что тебе можно</h2>
+    <h2><span class="tag">глава 1 · завязка</span> «Войти через…»: кто вы и что вам разрешено?</h2>
     <p>Весной у «Ботинка» был один сайт и одна форма входа: логин, пароль, cookie. Всё жило в одном монолите, и всё было просто. К осени появились:</p>
     <ul>
       <li>мобильное приложение — его пишет разработчик <b>Борис</b>;</li>
@@ -177,7 +196,7 @@
       <li>приложение <b>«Ботинок ТВ»</b> для телевизора, где пароль пультом не наберёшь;</li>
       <li>десяток внутренних сервисов: заказы, оплата, склад. Склад каждую ночь сам сверяет заказы — без всякого пользователя.</li>
     </ul>
-    <p>Аналитику <b>Олегу</b> дали задачу: «Сделать вход единым и дать партнёру доступ к заказам». Борис предложил быстрое решение: «Заведём „Мигом“ технического пользователя с паролем, пусть ходят в API как обычный покупатель». Специалист по безопасности <b>Вера</b> возразила: «Тогда у партнёра будут права на всё и навсегда. И мы даже не узнаем, какие данные он взял». Весь раздел — о том, как сделать правильно. Начнём с двух слов, которые путают чаще всего.</p>
+    <p>Аналитику <b>Олегу</b> поручили две задачи: сделать единый вход и дать службе «Мигом» доступ к заказам. Борис предлагает выдать партнёру обычную учётную запись покупателя. Вера из команды безопасности просит сначала определить, какие данные действительно нужны курьеру.</p>
 
     <div class="oax-def"><b>Аутентификация</b> (authentication, коротко AuthN) — проверка, что ты тот, за кого себя выдаёшь. Ответ на вопрос «кто ты?». Доказательством служит пароль, код из СМС, отпечаток пальца, ключ доступа (passkey).</div>
     <div class="oax-life">на ресепшене гостиницы сверяют паспорт с лицом. Это аутентификация: гостиница убедилась, что перед ней Анна.</div>
@@ -192,7 +211,8 @@
     <div class="note"><b>Почему 401 называется Unauthorized.</b> Историческая неточность в названии кода. По смыслу 401 — «не аутентифицирован», а 403 Forbidden — «не авторизован». Путаницу разбирали во вкладке про шлюз; здесь просто держите в голове: 401 — предъяви пропуск, 403 — пропуск есть, но сюда с ним нельзя.</div>
 
     <h3>Беда, из-за которой придумали OAuth</h3>
-    <p>В конце 2000-х многие сервисы просили у пользователя <b>пароль от его почты</b>. Например, чтобы «найти друзей по адресной книге». Пользователь вводил пароль в чужую форму. Сервис получал полный доступ к почте, навсегда. Он мог читать все письма, отправлять письма от имени пользователя и хранить пароль у себя. Отозвать доступ можно было только сменой пароля — а она ломала все остальные приложения. Эту беду называют <b>антипаттерном «отдай пароль»</b> (password anti-pattern).</p>
+    <p>Раньше некоторые сервисы просили пароль от почты, чтобы найти друзей по адресной книге. Вместе с контактами они получали доступ к письмам и могли отправлять сообщения от имени пользователя.</p>
+    <p>Чтобы закрыть доступ одному такому сервису, приходилось менять пароль и заново входить в остальные приложения. Это называют <b>антипаттерном «отдай пароль»</b> (password anti-pattern).</p>
     <div class="grid3">
       <div class="box down"><h4>Слишком много прав</h4><p class="bs">Партнёру нужен адрес доставки, а он получает всё: историю заказов, карты, смену пароля.</p></div>
       <div class="box down"><h4>Навсегда</h4><p class="bs">Нет срока действия. Нельзя отозвать доступ одного приложения, не сломав остальные.</p></div>
@@ -528,10 +548,9 @@ Cache-Control: max-age=3600
 
   <!-- ─── глава 6 ─── -->
   <div class="card oax-ch" id="oax-ch6">
-    <h2><span class="tag">глава 6 · главный поток</span> Authorization Code + PKCE: вход по одному HTTP-запросу</h2>
-    <p>Анна открывает мобильное приложение «Ботинок» и жмёт «Войти». За две секунды происходит больше десятка запросов между четырьмя участниками. Это основной поток OAuth для всех, где есть человек: мобильных приложений, сайтов, SPA. Разберём каждый запрос.</p>
+    <h2><span class="tag">глава 6 · главный поток</span> Authorization Code + PKCE: как приложение получает токены</h2>
+    <p>Анна нажимает «Войти» в приложении «Ботинок». Проследите за двумя этапами: сначала браузер вернёт приложению код, затем приложение обменяет его на токены. Выберите стрелку на схеме, чтобы увидеть подробности.</p>
     <div class="oax-def"><b>Authorization Code</b> (поток с кодом авторизации) — сервер после входа Анны выдаёт не токен, а <b>одноразовый короткоживущий код</b>. Код летит через браузер. Токены приложение получает отдельным прямым запросом, обменяв на них код.</div>
-    <div class="oax-life">в химчистке вам выдают квитанцию, а не пальто. Квитанция одноразовая и ничего не стоит без окошка выдачи. Пальто получают в окошке, предъявив квитанцию.</div>
     <div class="oax-def"><b>PKCE</b> (Proof Key for Code Exchange, читается «пикси», RFC 7636) — дополнение к потоку с кодом. Перед входом приложение придумывает секрет <code class="inl">code_verifier</code> и отправляет на сервер только его отпечаток — <code class="inl">code_challenge</code> (хеш SHA-256). При обмене кода на токены приложение предъявляет сам секрет. Сервер хеширует его и сравнивает с отпечатком. Украденный код без секрета бесполезен.</div>
     <div class="oax-life">вы сдаёте чемодан в камеру хранения и называете кодовое слово. Приёмщик записывает не само слово, а его отпечаток. Жетон могут украсть, но без кодового слова чемодан не выдадут. А по записанному отпечатку слово не восстановить.</div>
 
@@ -543,7 +562,7 @@ Cache-Control: max-age=3600
       <button data-o="atk">😈 Атакующий перехватил code</button>
     </div>
     <div class="skbar">
-      <button class="ghost" id="oax-pk-prev">←</button>
+      <button class="ghost" id="oax-pk-prev" aria-label="Предыдущий шаг входа">←</button>
       <button class="act" id="oax-pk-next">Дальше →</button>
       <button class="ghost" id="oax-pk-play">▶ Прогнать</button>
       <button class="ghost" id="oax-pk-reset">⟲ Новый вход (новый секрет)</button>
@@ -557,7 +576,7 @@ Cache-Control: max-age=3600
       <div class="note" id="oax-pk-d" style="max-width:none"></div>
     </div>
     <div class="oax-go" id="oax-pk-done"></div>
-    <div class="note"><b>Как читать схему.</b> Плашка над участниками — то, что сейчас летит, и в какую сторону. Серая плашка без полёта — участник что-то проверяет у себя. Красным подсвечены действия злоумышленника и отказы, зелёным — успешные проверки. Секрет <code class="inl">code_verifier</code> настоящий: он создаётся случайно при каждом «Новом входе», а <code class="inl">code_challenge</code> считается по-честному — SHA-256 и base64url прямо в вашем браузере.</div>
+    <div class="note"><b>Как читать схему.</b> Над участниками видны действие или направление передачи сообщения. На телефоне нажмите «Что знают участники», чтобы сравнить их данные. Для первого входа взят пример из RFC 7636. При каждом «Новом входе» приложение выбирает новый <code class="inl">code_verifier</code> и вычисляет <code class="inl">code_challenge</code> в вашем браузере.</div>
 
     <h3>Посчитайте PKCE сами</h3>
     <p>Нажмите «Новый секрет». Посмотрите, как из случайной строки получается отпечаток. Вторая кнопка подставляет пример из самого RFC 7636, приложение B: там отпечаток должен получиться <code class="inl">E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM</code>.</p>
@@ -954,7 +973,9 @@ https://id.botinok.ru/realms/shop/protocol/openid-connect/revoke</pre>
     <h3>BFF — рекомендация IETF</h3>
     <div class="oax-def"><b>BFF</b> (Backend for Frontend, «бэкенд для фронтенда») в роли OAuth-клиента — небольшая серверная часть на том же домене, что и SPA. Весь OAuth делает она: она конфиденциальный клиент, она хранит токены у себя. Браузер получает только cookie сессии с <code class="inl">HttpOnly</code>, <code class="inl">Secure</code>, <code class="inl">SameSite=Strict</code>. Все запросы к API идут через BFF, и BFF подставляет токен.</div>
     <div class="oax-life">гардероб в театре. Пальто (токен) остаётся у гардеробщика, у вас только номерок. Вытащить из кармана пальто нельзя — оно не в кармане.</div>
-    <p style="margin-top:12px">В августе 2026 года IETF опубликовал RFC 10017 «OAuth 2.0 for Browser-Based Applications» (BCP 212). В нём описаны три схемы: BFF, «посредник токенов» (token-mediating backend: сервер получает токены и отдаёт токен доступа в браузер) и чисто браузерный клиент. BFF назван <b>настоятельно рекомендуемым</b> для бизнес-приложений, чувствительных данных и персональных данных. Для cookie BFF обязательны <code class="inl">Secure</code> и <code class="inl">HttpOnly</code>, рекомендованы <code class="inl">SameSite=Strict</code> и префикс имени. Против CSRF RFC советует ещё и требовать от SPA свой заголовок в каждом запросе к BFF: злой сайт не может добавить его к запросу на чужой домен.</p>
+    <p id="oax-bff-compare">В RFC 10017 «OAuth 2.0 for Browser-Based Applications» (август 2026 года) описаны три схемы. Сравните их по одному признаку: какие токены доступны коду в браузере.</p>
+    <p>Для бизнес-приложений и работы с чувствительными данными RFC настоятельно рекомендует BFF. У cookie сессии обязательны атрибуты <code class="inl">Secure</code> и <code class="inl">HttpOnly</code>. Рекомендованы <code class="inl">SameSite=Strict</code> и префикс <code class="inl">__Host-</code>.</p>
+    <p>Для защиты от подделки запросов (CSRF) BFF может требовать специальный заголовок и разрешать запросы только с доверенных сайтов. Возможность добавить такой заголовок с другого сайта браузер сначала проверит у сервера.</p>
     <div id="oax-seq-bff"></div>
     <div class="note"><b>Чем платим за BFF.</b> Ещё один серверный компонент: его надо развернуть, масштабировать, держать сессии. Все запросы к API идут через него — плюс задержка. И BFF не спасает от XSS целиком: пока вредный скрипт на странице, он может делать запросы через BFF от имени Анны. BFF не даёт токенам <b>утечь</b>. От самого XSS защищают политика безопасности контента (CSP), экранирование и контроль библиотек.</div>
 
@@ -1024,7 +1045,8 @@ Authorization: <span class="oax-hl">DPoP</span> eyJhbGciOi…        ← схе�
     <div class="oax-life">банковская карта и ПИН-код. Карту можно украсть, ПИН подсмотреть, но нужны оба сразу.</div>
     <div class="oax-def"><b>Passkey</b> (ключ доступа, стандарты WebAuthn от W3C и FIDO2) — вход без пароля по паре ключей. Закрытый ключ хранится на телефоне или компьютере и открывается отпечатком или ПИН-кодом устройства. Открытый ключ хранит сайт. Ключ привязан к адресу сайта, поэтому на фишинговом сайте-двойнике он просто не сработает.</div>
     <div class="oax-life">ключ, который физически не входит в замок поддельной двери. Как бы ловко вас ни заманили, открыть чужую дверь им нельзя.</div>
-    <p style="margin-top:12px"><b>Где это в OAuth.</b> Нигде — и это главное. MFA и passkey — это то, <b>как Анна доказывает себя серверу авторизации</b> на его странице входа. Приложения и API об этом не знают и получают те же токены. Поэтому включить passkeys можно, не трогая ни одного приложения. О том, как прошёл вход, сервер сообщает в id_token: <code class="inl">acr</code> — достигнутый уровень, <code class="inl">amr</code> — использованные методы (значения вроде <code class="inl">pwd</code>, <code class="inl">otp</code>, <code class="inl">mfa</code> перечислены в RFC 8176). Приложение может попросить уровень при входе параметром <code class="inl">acr_values</code>.</p>
+    <p><b>Кто проверяет второй фактор?</b> Анна подтверждает личность на странице провайдера. Там можно добавить вход по ключу доступа (passkey). Порядок обмена кода на токены у приложения сохранится.</p>
+    <p>В OpenID Connect приложение может запросить уровень аутентификации параметром <code class="inl">acr_values</code>. Провайдер может указать в ID-токене достигнутый уровень (<code class="inl">acr</code>) и использованные методы (<code class="inl">amr</code>). Примеры из RFC 8176: <code class="inl">pwd</code> — пароль, <code class="inl">otp</code> — одноразовый код.</p>
     <p><b>Повышение уровня входа</b> (step-up). Смотреть заказы можно после простого входа. Сменить карту — только после второго фактора, и не позже пяти минут назад. RFC 9470 описывает, как API просит об этом.</p>
     <div id="oax-seq-up"></div>
   </div>
@@ -1197,11 +1219,20 @@ Authorization: <span class="oax-hl">DPoP</span> eyJhbGciOi…        ← схе�
     const N = nodes.length, cols = 'grid-template-columns:repeat(' + N + ',minmax(0,1fr))';
     host.innerHTML =
       '<div class="oax-pk-track"><span class="oax-pk-pkt hide"></span></div>' +
+      '<div class="oax-pk-mobile" role="status"></div>' +
       '<div class="oax-pk-row" style="' + cols + '">' + nodes.map((n, i) =>
         '<div class="oax-pk-node" data-i="' + i + '"><div class="i">' + n.i + '</div><div class="nm">' + esc(n.n) + '</div>' +
         (n.s ? '<div class="sb">' + esc(n.s) + '</div>' : '') + '<div class="st"></div></div>').join('') + '</div>' +
-      (withMem ? '<div class="oax-pk-row" style="' + cols + '">' + nodes.map((n, i) => '<div class="oax-pk-mem" data-m="' + i + '"></div>').join('') + '</div>' : '');
+      (withMem ? '<button type="button" class="oax-pk-details" aria-expanded="false" aria-controls="'+host.id+'-memory">Что знают участники ↓</button>' +
+        '<div class="oax-pk-row" id="'+host.id+'-memory" style="' + cols + '">' + nodes.map((n, i) => '<div class="oax-pk-mem" data-m="' + i + '"></div>').join('') + '</div>' : '');
     const pkt = host.querySelector('.oax-pk-pkt');
+    const mobile = host.querySelector('.oax-pk-mobile');
+    const details = host.querySelector('.oax-pk-details');
+    if(details) details.onclick=()=>{
+      const expand=details.getAttribute('aria-expanded')!=='true';
+      details.setAttribute('aria-expanded',String(expand));
+      details.textContent=expand?'Скрыть данные участников ↑':'Что знают участники ↓';
+    };
     const els = [...host.querySelectorAll('.oax-pk-node')];
     const mems = [...host.querySelectorAll('.oax-pk-mem')];
     const cx = i => ((i + 0.5) / N * 100) + '%';
@@ -1216,7 +1247,9 @@ Authorization: <span class="oax-hl">DPoP</span> eyJhbGciOi…        ← схе�
       mem(i, html, off){ if(mems[i]){ mems[i].innerHTML = html; mems[i].classList.toggle('off', !!off); } },
       fly(from, to, label, kind){
         const my = ++gen;
-        if(from === null || from === undefined){ pkt.className = 'oax-pk-pkt hide'; return; }
+        if(from === null || from === undefined){ pkt.className = 'oax-pk-pkt hide'; mobile.replaceChildren(); return; }
+        const route = from===to ? nodes[from].n : nodes[from].n+' → '+nodes[to].n;
+        mobile.innerHTML=esc(route)+'<span>'+esc(label || '')+'</span>';
         pkt.textContent = label || '';
         if(from === to){
           pkt.className = 'oax-pk-pkt still self' + (kind ? ' ' + kind : '');
@@ -1675,7 +1708,7 @@ Authorization: <span class="oax-hl">DPoP</span> eyJhbGciOi…        ← схе�
         par: (pk ? [['code_verifier', 'Случайная строка из 43–128 символов (буквы, цифры и знаки - . _ ~). Секрет этого входа. Живёт в памяти приложения и полетит на сервер один раз — при обмене кода, прямым запросом.'],
                     ['code_challenge', 'SHA-256 от секрета в base64url. Хеш односторонний: по отпечатку секрет не восстановить. Поэтому отпечаток можно спокойно отправить через браузер.']] : [])
              .concat([['state', 'Случайная строка против подделки входа (глава 5). Приложение запомнило её у себя.'], ['nonce', 'Случайная строка для id_token (глава 11).']]),
-        d: pk ? 'Пока ничего не отправлено. Приложение придумало секрет входа и посчитало его отпечаток. Секрет настоящий, случайный, а отпечаток посчитан по-честному прямо сейчас в вашем браузере. «⟲ Новый вход» даст другой секрет.'
+        d: pk ? 'Пока ничего не отправлено. Приложение подготовило секрет для этого входа и вычислило его отпечаток. Нажмите «⟲ Новый вход» и сравните оба значения с предыдущими.'
               : 'PKCE выключен — так делали до 2015 года, и так до сих пор настроены некоторые старые клиенты. Приложение готовит только state и nonce. Запомните: при обмене кода ему нечего будет предъявить, кроме самого кода.',
         k: pk ? '' : 'warn'});
 
@@ -2296,21 +2329,21 @@ Authorization: <span class="oax-hl">DPoP</span> eyJhbGciOi…        ← схе�
   /* ═══ глава 14: где проверять токен ═══ */
   dbSegment('oax-ms', [
     {n:'1. Только на шлюзе', d:'Шлюз проверяет токен целиком, а внутрь передаёт заголовки <code class="inl">X-User-Id: u-7f3a91</code> и <code class="inl">X-Scopes: orders:read</code>. Сервисы токена не видят.',
-     pic:'клиент ──Bearer JWT──▶ шлюз ──X-User-Id: u-7f3a91──▶ заказы ──X-User-Id──▶ оплата\n                          (проверил токен)            (верит заголовку)',
+     pic:[['app','Клиент','Bearer JWT'],['shield','Шлюз','Проверяет токен'],['order','Заказы','Получают X-User-Id от шлюза'],['card','Оплата','Доверяет заголовку','warn']],
      plus:['Быстро: токен проверяется один раз', 'Сервисы проще: никакой криптографии'],
      minus:['Любой, кто попал внутрь сети, напишет любой X-User-Id', 'Шлюз обязан вырезать такие заголовки из внешних запросов', 'Без взаимного TLS между сервисами — доверие «на слово»'],
      when:'Небольшая система, сеть под контролем, между сервисами — service mesh со взаимным TLS. Подробно о ловушке — во вкладке «Gateway».'},
     {n:'2. Шлюз + каждый сервис', d:'Шлюз отсекает мусор, а каждый сервис ещё раз проверяет тот же JWT сам: «не доверяй сети» (zero trust).',
-     pic:'клиент ──JWT──▶ шлюз ──тот же JWT──▶ заказы ──тот же JWT──▶ оплата\n               (проверил)           (проверил)            (проверил)',
-     plus:['Подделать личность внутри сети нельзя', 'Каждый сервис сам решает, чему верить'],
-     minus:['Чтобы JWT прошёл везде, в aud надо перечислить все сервисы — по сути токен «на всё»', 'Утёкший у одного сервиса токен открывает все остальные', 'Оплата получает токен, выпущенный для заказов'],
+     pic:[['app','Клиент','Bearer JWT'],['shield','Шлюз','Проверяет JWT'],['order','Заказы','Проверяют тот же JWT'],['card','Оплата','Проверяет JWT и права на оплату']],
+     plus:['Одного заголовка X-User-Id недостаточно для доступа', 'Каждый сервис проверяет права самостоятельно'],
+     minus:['Один токен должен подходить всем участникам цепочки', 'Утечка такого токена затрагивает сразу несколько сервисов', 'Если получатель только orders, сервис оплаты обязан отклонить токен'],
      when:'Переходный вариант. Лучше, чем первый, но с одним широким токеном на всю цепочку.'},
     {n:'3. Внешний → внутренний токен', d:'Снаружи — токен для шлюза (часто непрозрачный). Шлюз меняет его на короткий внутренний JWT (фантомный токен или Token Exchange). Вызовы от имени пользователя — обмен токена с узким aud. Вызовы от своего имени — Client Credentials. Канал — взаимный TLS: в service mesh личность сервиса удостоверяет, например, SPIFFE.',
-     pic:'клиент ──opaque──▶ шлюз ⇄ сервер авторизации\n                     └──JWT(aud=orders, 2 мин)──▶ заказы ⇄ обмен\n                                                      └──JWT(aud=payments, act=orders)──▶ оплата',
+     pic:[['app','Клиент','Внешний токен'],['key','Шлюз','Запрашивает у провайдера JWT для orders на 2 минуты'],['order','Заказы','Проверяют aud=orders и запрашивают токен для оплаты'],['card','Оплата','Проверяет aud=payments и полномочия','good']],
      plus:['Каждый сервис получает токен, выпущенный именно для него', 'Внешний токен не гуляет внутри', 'В журнале видна цепочка: кто от чьего имени действовал'],
      minus:['Сложнее в построении и отладке', 'Сервер авторизации в пути запросов: нужны производительность, кеш и высокая доступность'],
      when:'Большая система, чувствительные данные, внешние партнёры, требования аудита.'}
-  ], it => '<p style="font-size:13.5px">' + it.d + '</p><pre class="json oax-http">' + esc(it.pic) + '</pre>' +
+  ], it => '<p>' + it.d + '</p>' + CourseArt.route(it.pic) +
     '<div class="grid2" style="margin-top:10px"><div class="box" style="border-color:var(--ok)"><h4 style="color:var(--ok)">Выигрываем</h4><ul style="margin:0;padding-left:18px">' + it.plus.map(x => '<li>' + x + '</li>').join('') + '</ul></div>' +
     '<div class="box" style="border-color:var(--danger)"><h4 style="color:var(--danger)">Платим</h4><ul style="margin:0;padding-left:18px">' + it.minus.map(x => '<li>' + x + '</li>').join('') + '</ul></div></div>' +
     '<div class="note"><b>Когда подходит.</b> ' + it.when + '</div>');
