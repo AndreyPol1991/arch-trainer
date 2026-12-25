@@ -631,29 +631,7 @@ BEGIN; SET LOCAL app.tenant = '…'; INSERT INTO bookings …; COMMIT;</pre>
              {t:'Поднять таймаут базы до часа', why:'Тогда отчёт гарантированно доработает — и всё это время будет держать соединения, нужные остальным.'}],
        why:'Тяжёлое — отдельно и с лимитом на клиента: своя очередь, свои обработчики, реплика для чтения. Отчёт строится дольше, зато запись у всех остаётся быстрой.'}
     ];
-    const root = document.getElementById('tnx-ctx'), solved = new Set();
-    document.getElementById('tnx-ctx-total').textContent = Q.length;
-    root.className = 'role-list';
-    root.innerHTML = Q.map((it, i) => '<div class="rtask" data-i="' + i + '"><div class="rq2">' + it.q + '</div><div class="rbtns">' +
-      shuffleBy(it.opts, it.q).map(j => '<button class="rb" data-j="' + j + '">' + esc(it.opts[j].t) + '</button>').join('') + '</div><div class="rwhy"></div></div>').join('');
-    root.addEventListener('click', e => {
-      const btn = e.target.closest('.rb'); if(!btn || btn.disabled) return;
-      const task = btn.closest('.rtask'), i = +task.dataset.i, o = Q[i].opts[+btn.dataset.j], why = task.querySelector('.rwhy');
-      why.classList.add('show');
-      if(o.ok){
-        task.querySelectorAll('.rb').forEach(b => { b.disabled = true; });
-        btn.classList.add('correct');
-        why.innerHTML = '<b style="color:var(--ok)">Верно. </b>' + Q[i].why;
-        solved.add(i);
-        document.getElementById('tnx-ctx-score').textContent = solved.size;
-        Progress.report(KEY, solved.size);
-        if(solved.size === Q.length) confetti(26);
-      } else {
-        btn.classList.add('wrong'); btn.disabled = true;
-        Progress.miss(KEY, root);
-        why.innerHTML = '<b style="color:var(--danger)">Не то. </b>' + o.why + ' <span style="color:var(--faint)">Выберите другой вариант.</span>';
-      }
-    });
+    renderTasks('tnx-ctx', Q, KEY, 'tnx-ctx-total');
     Progress.register(KEY, Q.length, 'Мультиарендность: метка клиента');
   })();
 

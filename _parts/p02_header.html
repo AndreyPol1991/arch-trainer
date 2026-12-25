@@ -1,33 +1,31 @@
-<header class="top">
+<header class="top" id="course-head">
   <div class="head-inner">
     <div class="topbar">
-      <button class="navbtn" id="nav-open" type="button" aria-controls="nav-drawer" aria-expanded="false"><span class="ham" aria-hidden="true">☰</span><span class="nl">Разделы</span></button>
-      <a class="amp-mark" href="https://ampschool.ru/practice" title="Школа AMP — все тренажёры"><i>AMP</i><span>Школа мышления</span></a>
-      <div class="brand">
-        <h1>Архитектура ПО</h1>
-        <p class="sub">Интерактивный тренажёр — режем монолит, запускаем сагу, роняем сервисы и смотрим, что будет</p>
-      </div>
-      <div class="navcur">
-        <button class="navstep" id="nav-prev" type="button" aria-label="Предыдущий раздел">←</button>
-        <button class="navwhere" id="nav-where" type="button" aria-label="Открыть список разделов"><span class="g" id="nav-group"></span><b id="nav-title"></b></button>
-        <button class="navstep" id="nav-next" type="button" aria-label="Следующий раздел">→</button>
-      </div>
-    </div>
-    <div class="pbar-wrap">
-      <div class="pbar"><div class="pfill" id="pg-fill"></div></div>
-      <span class="plab">Прогресс: <b id="pg-lab">0%</b> · <span id="pg-pts">0 / 0</span></span>
+      <button class="navbtn" id="nav-open" type="button" aria-label="Разделы курса" title="Разделы курса" aria-controls="nav-drawer" aria-expanded="false" data-ui="menu">☰</button>
+      <button class="navwhere" id="nav-where" type="button" title="Поиск по курсу">
+        <span class="course-short">Архитектура ПО</span>
+        <span id="nav-group"></span><span data-ui="right"></span><b id="nav-title"></b>
+      </button>
+      <button id="course-reader" class="course-tool" title="Крупный текст" aria-label="Крупный текст" aria-pressed="false">Аа</button>
+      <span id="course-theme"></span>
+      <span class="course-divider"></span>
+      <button class="navstep" id="nav-prev" type="button" aria-label="Предыдущий раздел" data-ui="left">←</button>
+      <button class="navstep" id="nav-next" type="button" aria-label="Следующий раздел" data-ui="right">→</button>
     </div>
   </div>
 </header>
 <div class="nav-scrim" id="nav-scrim"></div>
-<nav class="nav-drawer" id="nav-drawer" role="tablist" aria-label="Разделы">
+<nav class="nav-drawer" id="nav-drawer" aria-label="Разделы курса">
   <div class="nav-top">
     <div class="nav-head">
-      <b>Разделы</b><span class="nav-count" id="nav-count"></span>
-      <button class="nav-x" id="nav-close" type="button" aria-label="Закрыть список">✕</button>
+      <a class="amp-mark" href="https://ampschool.ru/practice" title="Школа AMP — все тренажёры" aria-label="AMP School — все тренажёры"><i>AMP</i></a>
+      <div><b>Архитектура ПО</b><small id="nav-count">Интерактивный курс</small></div>
+      <button class="nav-x" id="nav-close" type="button" aria-label="Закрыть список" data-ui="close">✕</button>
     </div>
-    <input class="nav-q" id="nav-q" type="search" placeholder="Найти раздел: kafka, raft, sql…" aria-label="Поиск раздела">
+    <label class="course-search"><span data-ui="search"></span><input class="nav-q" id="nav-q" type="search" placeholder="Поиск по курсу" aria-label="Поиск по разделам и главам"><kbd>/</kbd></label>
+    <button id="course-resume" hidden type="button"><span data-ui="bookmark"></span><span></span></button>
   </div>
+  <div id="course-list" role="tablist" aria-orientation="vertical" aria-label="Разделы">
   <div class="nav-group">
     <div class="nav-gt">🏠 Основы и стили</div>
       <button class="tab" role="tab" aria-selected="true"  data-tab="layers"  style="--tabcol:var(--nt)"><span class="dot"></span>0 · Слои предприятия</button>
@@ -126,7 +124,13 @@
       <button class="tab" role="tab" aria-selected="false" data-tab="capstone" style="--tabcol:var(--ms)"><span class="dot"></span>60 · Капстоун 🏗</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="gloss"   style="--tabcol:var(--nt)"><span class="dot"></span>Глоссарий</button>
   </div>
-  <p class="nav-empty" id="nav-empty" hidden>Ничего не нашлось.</p>
+  </div>
+  <div class="nav-empty" id="nav-empty" hidden>По этому запросу нет разделов. Попробуйте «базы», «API» или «кеш».<button id="course-clear" type="button">Показать все разделы</button></div>
+  <div class="course-total">
+    <div><b>Мой прогресс</b><strong id="pg-lab">0%</strong></div>
+    <div class="pbar"><div class="pfill" id="pg-fill"></div></div>
+    <div><span id="pg-pts"></span><button id="course-report" type="button" title="Сформировать и скачать результат">Сдать <span data-ui="export"></span></button></div>
+  </div>
 </nav>
 
 <script>
@@ -136,7 +140,7 @@
    Всё остальное — самостоятельные сценарии, каждый в своём IIFE рядом
    со своей вкладкой. Файл читается сверху вниз как учебник.
    ────────────────────────────────────────────────────────────────────── */
-const $  = s => document.querySelector(s);
+const $  = s => /^#[\w-]+$/.test(s) ? document.getElementById(s.slice(1)) : document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
@@ -154,7 +158,11 @@ function msg(el, kind, text){
 var Progress = (function(){
   const KEY = 'arch-progress-v1';
   let data = {};
-  try { data = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ data = {}; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    if(saved && typeof saved === 'object' && !Array.isArray(saved))
+      data = Object.fromEntries(Object.entries(saved).filter(([,n]) => Number.isFinite(n) && n >= 0));
+  } catch(e){ data = {}; }
   const reg = {};
   const LABELS = {};
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} }
@@ -162,19 +170,22 @@ var Progress = (function(){
     const keys = Object.keys(reg);
     const max = keys.reduce((s,k) => s + reg[k], 0);
     const got = keys.reduce((s,k) => s + Math.min(data[k] || 0, reg[k]), 0);
-    const pct = max ? Math.round(got / max * 100) : 0;
+    const pct = max ? Math.floor(got / max * 100) : 0;
     const f = document.getElementById('pg-fill'),
           l = document.getElementById('pg-lab'),
           p = document.getElementById('pg-pts');
-    if(f) f.style.width = pct + '%';
-    if(l) l.textContent = pct + '%';
+    if(f) f.style.width = (max ? got / max * 100 : 0) + '%';
+    if(l) l.textContent = got && !pct ? '<1%' : pct + '%';
     if(p) p.textContent = got + ' / ' + max + ' баллов';
   }
   return {
     register(key, max, label){ reg[key] = max; if(label) LABELS[key] = label; bridge.place(key); draw(); },
     report(key, val){
       if(!(key in reg)) reg[key] = val;
-      if((data[key] || 0) < val){ data[key] = val; save(); }
+      if((data[key] || 0) < val){
+        data[key] = val; save();
+        document.dispatchEvent(new CustomEvent('course:score', {detail:key}));
+      }
       draw();
       bridge.check();
     },
@@ -184,7 +195,7 @@ var Progress = (function(){
     /* открыта ступень подсказки n (с единицы) у задания с ключом key. Нужна мосту для hints. */
     hint(key, n){ bridge.hint(key, n); },
     hintLevel(key){ return bridge.hintLevel(key); },
-    reset(){ data = {}; save(); bridge.reset(); draw(); },
+    reset(){ data = {}; save(); bridge.reset(); draw(); document.dispatchEvent(new Event('course:reset')); },
     get data(){ return {...data}; },
     get reg(){ return {...reg}; },
     labels: LABELS, draw,
@@ -500,9 +511,9 @@ function renderWhy(rootId, w){
     (w.life ? '<div class="note good" style="margin:0 0 12px"><b>Житейски:</b> ' + w.life + '</div>' : '') +
     '<div class="grid2" style="align-items:start">' +
       '<div class="box" style="border-color:var(--danger)">' +
-        '<h4 style="color:var(--danger)">❌ Что будет, если этого НЕ делать</h4>' + li(w.no) + '</div>' +
+        '<h4 style="color:var(--danger)">Что может пойти не так</h4>' + li(w.no) + '</div>' +
       '<div class="box" style="border-color:var(--ok)">' +
-        '<h4 style="color:var(--ok)">✅ Что получаем, если делать</h4>' + li(w.yes) + '</div>' +
+        '<h4 style="color:var(--ok)">Что изменится</h4>' + li(w.yes) + '</div>' +
     '</div>' +
     (w.fix ? '<h3 style="margin:16px 0 7px;font-size:13.5px">Что именно это улучшает</h3>' +
       '<div class="lgrid">' + w.fix.map(f => '<b>' + f[0] + '</b><div>' + f[1] + '</div>').join('') + '</div>' : '') +
@@ -593,11 +604,14 @@ function renderNum(rootId, items){
   const root = document.getElementById(rootId); if(!root) return;
   root.className = 'numlist';
   root.innerHTML = items.map((it,i) =>
-    '<div class="numitem"><div class="n">'+(i+1)+'</div><div style="flex:1">'+
+    '<div class="numitem" tabindex="0" role="button" aria-expanded="false"><div class="n">'+(i+1)+'</div><div style="flex:1">'+
     '<div class="t2">'+it.t+'</div><div class="d">'+it.d+'</div></div>'+
     '<div class="chev">▾</div></div>').join('');
   root.addEventListener('click', e => {
-    const it = e.target.closest('.numitem'); if(it) it.classList.toggle('open');
+    const it = e.target.closest('.numitem'); if(it) it.setAttribute('aria-expanded', it.classList.toggle('open'));
+  });
+  root.addEventListener('keydown', e => {
+    if(e.target.matches('.numitem') && ['Enter',' '].includes(e.key)){ e.preventDefault(); e.target.click(); }
   });
 }
 
@@ -646,66 +660,97 @@ function shuffleBy(arr, seedText){
 }
 
 /* ---------- универсальный движок мини-заданий ---------- */
+function bindExercises(root, scoreId, exercises){
+  const key = 'arch-solved-v1:' + root.id;
+  const solved = new Set();
+  const counter = scoreId && document.getElementById(scoreId===root.id ? scoreId+'-score' : scoreId);
+  const tasks = [...root.querySelectorAll(':scope > .rtask')];
+  const correct = (button, item) => button.dataset[item.field] === item.value;
+  function show(task, choice, restore){
+    const index = +task.dataset.i, item = exercises[index];
+    const buttons = [...task.querySelectorAll('.rb')];
+    const answer = buttons.find(button => correct(button, item));
+    if(!answer) return;
+    const ok = correct(choice, item);
+    const why = task.querySelector('.rwhy');
+    why.classList.add('show');
+    const hint = item.options?.[choice.dataset.j]?.why;
+    if(!ok && hint){
+      choice.disabled=true;
+      choice.classList.add('wrong');
+      why.innerHTML='<b style="color:var(--danger)">Пока неверно. </b>'+hint+' Выберите другой вариант.';
+      Progress.miss(scoreId,root);
+      return;
+    }
+    for(const button of buttons){
+      button.disabled = true;
+      button.classList.toggle('correct', button === answer);
+      button.classList.toggle('wrong', !ok && button === choice);
+    }
+    why.innerHTML = (ok ? '<b style="color:var(--ok)">Верно. </b>'
+      : '<b style="color:var(--danger)">Правильный ответ: «'+esc(answer.textContent)+'». </b>')
+      + item.why + (ok ? '' : '<button type="button" class="course-again">Попробовать ещё раз</button>');
+    if(ok) solved.add(index);
+    if(counter) counter.textContent = solved.size;
+    if(restore) return;
+    if(!ok) Progress.miss(scoreId, root);
+    else {
+      try { localStorage.setItem(key, JSON.stringify([...solved].map(i=>[i,exercises[i].question]))); } catch{}
+      if(solved.size === exercises.length) confetti(26);
+    }
+    if(scoreId) Progress.report(scoreId, solved.size);
+  }
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch{}
+  if(Array.isArray(saved)) for(const row of saved){
+    if(!Array.isArray(row)) continue;
+    const [i,question] = row;
+    if(!Number.isInteger(i) || !tasks[i] || exercises[i].question !== question) continue;
+    const button = [...tasks[i].querySelectorAll('.rb')].find(b=>correct(b, exercises[i]));
+    if(button) show(tasks[i],button,true);
+  }
+  root.addEventListener('click', e => {
+    const button = e.target.closest('.rb,.course-again');
+    if(!button || button.disabled) return;
+    const task = button.closest('.rtask');
+    if(button.matches('.course-again')){
+      task.querySelectorAll('.rb').forEach(b=>{ b.disabled=false; b.classList.remove('correct','wrong'); });
+      const why = task.querySelector('.rwhy');
+      why.classList.remove('show'); why.replaceChildren();
+      task.querySelector('.rb').focus();
+    }else show(task,button,false);
+  });
+  document.addEventListener('course:reset', () => { try { localStorage.removeItem(key); } catch{} });
+}
 function renderTasks(rootId, items, scoreId, totalId){
   const root = document.getElementById(rootId); if(!root) return;
-  const solved = new Set();
   root.className = 'role-list';
   root.innerHTML = items.map((it,i) =>
     '<div class="rtask" data-i="'+i+'">' +
       (it.code ? '<pre class="json" style="margin-bottom:10px">'+esc(it.code)+'</pre>' : '') +
       '<div class="rq2">'+it.q+'</div>' +
       '<div class="rbtns">'+shuffleBy(it.opts, it.q).map(j => '<button class="rb" data-j="'+j+'">'+esc(it.opts[j].t)+'</button>').join('')+'</div>' +
-      '<div class="rwhy"></div></div>').join('');
+      '<div class="rwhy" role="status"></div></div>').join('');
   if(totalId) document.getElementById(totalId).textContent = items.length;
-  root.addEventListener('click', e => {
-    const btn = e.target.closest('.rb'); if(!btn || btn.disabled) return;
-    const task = btn.closest('.rtask');
-    const it = items[+task.dataset.i];
-    const chosen = it.opts[+btn.dataset.j], correct = it.opts.find(o => o.ok);
-    task.querySelectorAll('.rb').forEach(b => { b.disabled = true; if(it.opts[+b.dataset.j].ok) b.classList.add('correct'); });
-    if(!chosen.ok){ btn.classList.add('wrong'); Progress.miss(scoreId, root); }
-    const why = task.querySelector('.rwhy');
-    why.classList.add('show');
-    why.innerHTML = (chosen.ok
-      ? '<b style="color:var(--ok)">Верно. </b>'
-      : '<b style="color:var(--danger)">Не то — правильно «'+esc(correct.t)+'». </b>') + it.why;
-    if(chosen.ok){
-      solved.add(task.dataset.i);
-      if(solved.size === items.length) confetti(26);
-    }
-    if(scoreId){
-      document.getElementById(scoreId).textContent = solved.size;
-      Progress.report(scoreId, solved.size);
-    }
-  });
+  bindExercises(root,scoreId,items.map(it=>({
+    field:'j',value:String(it.opts.findIndex(o=>o.ok)),question:it.q,why:it.why,options:it.opts
+  })));
 }
 
 /* ─── универсальный «сортировщик по корзинам» (используется и дальше) ─── */
 function renderSort(rootId, items, buckets, scoreId, totalId){
   const root = document.getElementById(rootId); if(!root) return;
-  const solved = new Set();
   root.className = 'role-list';
   root.innerHTML = items.map((it,i) =>
     '<div class="rtask" data-i="'+i+'">' +
       '<div class="rq2">'+it.t+'</div>' +
       (it.s ? '<div style="font-size:13px;color:var(--muted);margin:-4px 0 9px">'+it.s+'</div>' : '') +
       '<div class="rbtns">'+buckets.map(b => '<button class="rb" data-b="'+b.id+'">'+esc(b.n)+'</button>').join('')+'</div>' +
-      '<div class="rwhy"></div></div>').join('');
+      '<div class="rwhy" role="status"></div></div>').join('');
   if(totalId) document.getElementById(totalId).textContent = items.length;
-  root.addEventListener('click', e => {
-    const btn = e.target.closest('.rb'); if(!btn || btn.disabled) return;
-    const task = btn.closest('.rtask'), it = items[+task.dataset.i];
-    const okId = it.bucket, chosen = btn.dataset.b;
-    task.querySelectorAll('.rb').forEach(b => { b.disabled = true; if(b.dataset.b === okId) b.classList.add('correct'); });
-    if(chosen !== okId){ btn.classList.add('wrong'); Progress.miss(scoreId, root); }
-    const why = task.querySelector('.rwhy');
-    why.classList.add('show');
-    const okName = buckets.find(b => b.id === okId).n;
-    why.innerHTML = (chosen === okId ? '<b style="color:var(--ok)">Верно. </b>'
-      : '<b style="color:var(--danger)">Правильно — «'+esc(okName)+'». </b>') + it.why;
-    if(chosen === okId){ solved.add(task.dataset.i); if(solved.size === items.length) confetti(26); }
-    if(scoreId){ document.getElementById(scoreId).textContent = solved.size; Progress.report(scoreId, solved.size); }
-  });
+  bindExercises(root,scoreId,items.map(it=>({
+    field:'b',value:String(it.bucket),question:it.t,why:it.why
+  })));
 }
 
 /* ─── лестница подсказок ───
@@ -937,3 +982,13 @@ document.addEventListener('click', e => {
 </script>
 
 <main class="wrap">
+  <div id="course-scene"></div>
+  <div id="course-tools" aria-label="Навигация по теме" role="navigation">
+    <button id="course-plan" aria-expanded="false" aria-controls="course-toc"><span data-ui="list"></span>Содержание<span id="course-amount"></span><span data-ui="down"></span></button>
+    <button id="course-intro" aria-expanded="false"><span data-ui="book"></span>Введение</button>
+    <button id="course-lab"><span data-ui="lab"></span>Практика</button>
+    <button id="course-quiz"><span data-ui="check"></span>Задания</button>
+    <button id="course-up" title="В начало темы" aria-label="В начало темы" data-ui="up">↑</button>
+    <div id="course-toc" hidden></div>
+    <div id="course-read-line"></div>
+  </div>

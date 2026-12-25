@@ -142,14 +142,18 @@
 
   <div class="card">
     <h2><span class="tag">итог</span> сформировать код результата</h2>
-    <p>Когда закончите, впишите имя и нажмите кнопку — получится короткий код с вашим прогрессом по всем разделам. Его можно отправить преподавателю или сохранить себе.</p>
+    <p>Укажите имя и сформируйте результат по всему курсу. Скопируйте его или скачайте файл и передайте преподавателю. Файл останется у вас до отправки.</p>
     <div class="form-row">
-      <div class="field lg"><label>имя</label><input id="sub-name" placeholder="Иван Петров"></div>
+      <div class="field lg"><label for="sub-name">Имя</label><input id="sub-name" placeholder="Иван Петров" maxlength="100" autocomplete="name"></div>
       <button class="act" id="sub-go">Сформировать код</button>
-      <button class="ghost" id="sub-clear">Сбросить весь прогресс</button>
     </div>
-    <div class="console" id="sub-msg">Впишите имя и нажмите кнопку.</div>
+    <div class="console" id="sub-msg" role="status">Баллы и решённые задания сохраняются в этом браузере.</div>
+    <div id="sub-actions" hidden>
+      <button class="ghost" id="sub-copy">Скопировать результат</button>
+      <button class="ghost" id="sub-file">Скачать .txt</button>
+    </div>
     <pre class="json" id="sub-out" hidden></pre>
+    <button id="sub-clear">Сбросить прогресс в этом браузере…</button>
   </div>
 
   <div class="nextbar">
@@ -756,7 +760,7 @@
   Progress.register('pr-score', 30, 'Практика');
 
   /* общий счёт по всем эпизодам: задача решена, если ответили и не ошиблись */
-  function recount(){
+  function recount(report=true){
     let all = 0;
     roots.forEach(r => {
       const n = [...r.querySelectorAll('.rtask')].filter(t => t.querySelector('.rwhy.show') && !t.querySelector('.rb.wrong')).length;
@@ -765,8 +769,9 @@
       all += n;
     });
     document.getElementById('pr-score').textContent = all;
-    Progress.report('pr-score', all);
+    if(report) Progress.report('pr-score', all);
   }
+  recount(false);
   roots.forEach(r => r.addEventListener('click', e => { if(e.target.closest('.rb')) recount(); }));
 
   /* счётчик развилок — показать сохранённый результат */
@@ -774,9 +779,21 @@
   if(fb) fb.textContent = Math.max(+fb.textContent || 0, Progress.data['prx-fork'] || 0);
 
   /* код результата */
+  const out = document.getElementById('sub-out');
+  const actions = document.getElementById('sub-actions');
+  const status = document.getElementById('sub-msg');
+  const nameInput = document.getElementById('sub-name');
+  function invalidate(){
+    if(out.hidden) return;
+    actions.hidden = out.hidden = true;
+    out.textContent = '';
+    msg(status,'','Данные изменились. Сформируйте результат ещё раз.');
+  }
+  nameInput.addEventListener('input',invalidate);
+  document.addEventListener('course:score',invalidate);
   document.getElementById('sub-go').addEventListener('click', () => {
-    const name = document.getElementById('sub-name').value.trim();
-    if(!name){ msg(document.getElementById('sub-msg'), 'err', 'Впишите имя.'); return; }
+    const name = nameInput.value.trim();
+    if(!name){ msg(status, 'err', 'Впишите имя.'); nameInput.focus(); return; }
     const d = Progress.data, r = Progress.reg, L = Progress.labels;
     const keys = Object.keys(r).sort();
     const got = keys.reduce((s,k) => s + Math.min(d[k]||0, r[k]), 0);
@@ -787,16 +804,39 @@
     try { code = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/=+$/, ''); }
     catch(e){ code = JSON.stringify(payload); }
     const lines = keys.filter(k => L[k]).map(k => '  ' + L[k].padEnd(28, '·') + ' ' + (d[k]||0) + ' / ' + r[k]);
-    const out = document.getElementById('sub-out');
-    out.hidden = false;
+    actions.hidden = out.hidden = false;
     out.textContent = 'АРХИТЕКТУРА — результат\n' + name + ' · ' + payload.d + '\n' +
-      'Итого: ' + got + ' / ' + max + ' (' + Math.round(got/Math.max(max,1)*100) + ' %)\n\n' +
+      'Итого: ' + got + ' / ' + max + ' (' + document.getElementById('pg-lab').textContent + ')\n\n' +
       lines.join('\n') + '\n\nКОД ДЛЯ ОТПРАВКИ:\n' + code;
-    msg(document.getElementById('sub-msg'), 'ok', 'Код сформирован. Скопируйте блок ниже целиком.');
+    msg(status, 'ok', 'Результат готов. Выберите способ сохранения.');
+  });
+  document.getElementById('sub-copy').addEventListener('click', async () => {
+    if(out.hidden) return;
+    try {
+      await navigator.clipboard.writeText(out.textContent);
+      if(!out.hidden) msg(status,'ok','Скопировано. Теперь можно вставить результат в сообщение.');
+    } catch {
+      if(out.hidden) return;
+      const range = document.createRange();
+      range.selectNodeContents(out);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      msg(status,'warn','Браузер запретил копирование. Скопируйте выделенный текст вручную или скачайте файл.');
+    }
+  });
+  document.getElementById('sub-file').addEventListener('click', () => {
+    if(out.hidden) return;
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob(['\uFEFF',out.textContent],{type:'text/plain;charset=utf-8'}));
+    link.download='architecture-result.txt';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   });
   document.getElementById('sub-clear').addEventListener('click', () => {
+    if(!window.confirm('Удалить все баллы и ответы по всем разделам в этом браузере? Отменить удаление нельзя. Результаты, уже переданные в AMP School, сохранятся.')) return;
     Progress.reset();
-    msg(document.getElementById('sub-msg'), 'warn', 'Прогресс сброшен. Обновите страницу, чтобы начать заново.');
+    location.reload();
   });
 })();
 </script>

@@ -2716,7 +2716,7 @@ type order
     return {v:false, why:''};
   }
   function seg(el, items, cur){ el.innerHTML = Object.keys(items).map(k => '<button data-k="'+k+'" class="'+(k === cur ? 'on' : '')+'" title="'+esc(items[k].d || '')+'">'+esc(items[k].n)+'</button>').join(''); }
-  function draw(){
+  function draw(first=false){
     seg(uEl, U, u); seg(rEl, R, r);
     aEl.innerHTML = Object.keys(ACT).map(k => '<button data-k="'+k+'" class="'+(k === a ? 'on' : '')+'">'+ACT[k]+'</button>').join('');
     tEl.innerHTML = [['day','🕙 10:00'],['night','🌙 03:00']].map(x => '<button data-k="'+x[0]+'" class="'+(x[0] === t ? 'on' : '')+'">'+x[1]+'</button>').join('');
@@ -2726,11 +2726,11 @@ type order
       return '<div class="'+(x[1].v ? 'allow' : 'deny')+(w ? ' wrong' : '')+'"><h5>'+x[0]+'</h5><div class="v">'+(x[1].v ? '✓ РАЗРЕШИТЬ' : '✕ ЗАПРЕТИТЬ')+(w ? ' — ошибка' : '')+'</div><div class="rule">'+esc(x[1].rule)+'</div></div>'; }).join('');
     truthEl.innerHTML = '<b>' + esc(U[u].n) + ' · ' + ACT[a] + ' · ' + esc(R[r].n) + ' (' + esc(R[r].d) + ')</b><br>По правилам бизнеса: <b style="color:var(--' + (T.v ? 'ok' : 'danger') + ')">' + (T.v ? 'можно' : 'нельзя') + '</b>. ' + T.why +
       (wrong ? '<br><span style="color:var(--warn)">Ошиблись моделей: ' + wrong + '. ' + (M[0][1].v !== T.v ? 'RBAC не видит, чей объект. ' : '') + (M[2][1].v !== T.v && t === 'night' ? 'ReBAC без условий не знает про время — в OpenFGA для этого есть условные связи. ' : '') + (M[1][1].v !== T.v && R[r].type === 'wishlist' ? 'ABAC плохо выражает «с кем поделились». ' : '') + '</span>' : '');
-    if(wrong){ found.add(u + r + a + t); document.getElementById('sfx-acc-cnt').textContent = Math.min(4, found.size); Progress.report('sfx-acc', Math.min(4, found.size)); }
+    if(!first && wrong){ found.add(u + r + a + t); document.getElementById('sfx-acc-cnt').textContent = Math.min(4, found.size); Progress.report('sfx-acc', Math.min(4, found.size)); }
   }
   function on(el, fn){ el.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if(!b) return; fn(b.dataset.k); draw(); }); }
   on(uEl, k => { u = k; }); on(rEl, k => { r = k; }); on(aEl, k => { a = k; }); on(tEl, k => { t = k; });
-  draw();
+  draw(true);
 })();
 
 /* ═══ глава 13: крепость со рвом vs нулевое доверие ═══ */

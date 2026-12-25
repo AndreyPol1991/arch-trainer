@@ -1,100 +1,499 @@
 <script>
-/* ---------- вкладки и навигация ----------
-   Вкладки живут в выезжающей панели (#nav-drawer), сгруппированные по темам.
-   В шапке — кнопка «Разделы», текущий раздел и шаги ← →. На широком экране
-   панель закреплена слева и не закрывается. */
-(function(){
-  const tabs = $$('.tab');
-  const drawer = $('#nav-drawer'), scrim = $('#nav-scrim'), openB = $('#nav-open');
-  const q = $('#nav-q'), empty = $('#nav-empty');
-  const pinned = () => !!(window.matchMedia && window.matchMedia('(min-width:1500px)').matches);
+(() => {
+  const paths = {
+    menu:'M3 5h18M3 12h18M3 19h18',close:'M5 5l14 14M19 5L5 19',
+    left:'M14 5l-7 7 7 7',right:'M9 5l7 7-7 7',down:'M6 9l6 6 6-6',
+    up:'M5 11l7-7 7 7M12 4v16',go:'M4 12h16m-7-7 7 7-7 7',
+    search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l5 5',
+    bookmark:'M6 3h12v18l-6-4-6 4Z',list:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
+    check:'M9 4H4v17h16V11M9 12l3 3 9-11',lab:'M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',
+    book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    moon:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',
+    sun:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+    clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+    award:'M18 9A6 6 0 1 1 6 9a6 6 0 0 1 12 0M8 14l-1 8 5-3 5 3-1-8',
+    export:'M14 4h6v6M20 4l-9 9M9 5H4v15h15v-5',play:'M6 3l14 9-14 9Z',
+    layers:'M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
+    box:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10',
+    data:'M3 6c0-5 18-5 18 0S3 11 3 6v12c0 5 18 5 18 0V6M3 12c0 5 18 5 18 0',
+    flow:'M8 4h8v5H8zM3 16h6v5H3zM15 16h6v5h-6zM12 9v4m-6 3v-3h12v3',
+    window:'M3 4h18v16H3zM3 9h18M6 6.5h.3m3 0h.3M7 13h6m-6 3h10',
+    lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+    pulse:'M2 12h5l3-9 4 18 3-9h5',chart:'M3 3v18h18M7 17v-6m5 6V7m5 10V4',
+    cloud:'M6 18a4 4 0 0 1 0-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9Z',
+    server:'M3 4h18v6H3zM3 14h18v6H3zM6 7h1m-1 10h1M16 7h2m-2 10h2',
+    bag:'M3 7h18v14H3zM9 7V4h6v3M3 12q9 4 18 0M11 13h2v3h-2Z',
+    user:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 6 0 0 1 16 0v2Z',
+    key:'M13 8a5 5 0 1 1 3 4L7 21H3v-4l10-9ZM17 7h.2M7 14l3 3',
+    file:'M6 2h8l5 5v15H6ZM14 2v6h5M9 12h7m-7 4h5',
+    tick:'M4 12l5 5L20 6',replay:'M4 11a8 8 0 1 1 2 7M4 4v7h7',
+  };
+  const icon = name => `<svg class="course-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+  $$('[data-ui]').forEach(n => n.innerHTML=icon(n.dataset.ui));
+  const two = n => String(n).padStart(2,'0');
+  const clean = text => text.replace(/^\d+\s*·\s*/,'').replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').trim();
+  const normalize = s => s.toLowerCase().replace(/ё/g,'е').replace(/кэш/g,'кеш').replace(/[^a-zа-я0-9]+/g,' ').trim();
+  const root = document.documentElement;
+  const pinned = () => window.matchMedia?.('(min-width: 1160px)').matches || false;
+  const scene = $('#course-scene'), drawer = $('#nav-drawer'), tools = $('#course-tools');
+  const q = $('#nav-q'), open = $('#nav-open'), toc = $('#course-toc');
+  const menu = $('#course-plan'), intro = $('#course-intro'), scrim = $('#nav-scrim');
+  const reader = $('#course-reader'), theme = $('#theme'), resume = $('#course-resume');
+  const get = key => { try { return localStorage.getItem('arch-'+key); } catch { return null; } };
+  const set = (key,v) => { try { localStorage.setItem('arch-'+key,v); } catch{} };
+  const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)');
+  function showTheme(value){
+    const dark = value ? value==='dark' : systemDark?.matches;
+    root.dataset.theme = dark?'dark':'light';
+    theme.innerHTML = icon(dark?'sun':'moon');
+    theme.title = dark?'Светлая тема':'Тёмная тема';
+    theme.setAttribute('aria-label',theme.title);
+  }
+  $('#course-theme').append(theme);
+  showTheme(get('theme'));
+  systemDark?.addEventListener?.('change',()=>showTheme(get('theme')));
+  theme.onclick = () => {
+    showTheme(root.dataset.theme==='dark'?'light':'dark');
+    set('theme',root.dataset.theme);
+  };
+  function largeText(on){
+    root.classList.toggle('course-large',on);
+    reader.setAttribute('aria-pressed',String(on));
+  }
+  largeText(get('large')==='1');
+  reader.onclick = () => { largeText(!root.classList.contains('course-large')); set('large',root.classList.contains('course-large')?'1':'0'); };
 
-  function setOpen(on){
-    if(!drawer) return;
-    drawer.classList.toggle('open', on);
-    if(scrim) scrim.classList.toggle('open', on);
-    if(openB) openB.setAttribute('aria-expanded', on ? 'true' : 'false');
+  const keyTab = bridge.keys, scores = Progress.reg;
+  const groupIcons=['layers','box','data','flow','window','lock','pulse','chart','cloud','server','file','lab'];
+  $$('.nav-group').forEach((group,i)=>{
+    if(!group.querySelector('.tab')) { group.remove(); return; }
+    const label = group.querySelector('.nav-gt');
+    label.innerHTML=icon(groupIcons[i]||'book')+esc(clean(label.textContent));
+  });
+  function heading(card){
+    const h=card.querySelector('h2').cloneNode(true);
+    h.querySelectorAll('.tag,button,a').forEach(el=>el.remove());
+    const text=h.textContent.trim().replace(/\s+/g,' ');
+    return text.charAt(0).toUpperCase()+text.slice(1);
+  }
+  const lessons=$$('.tab').map((tab,i)=>{
+    const id=tab.dataset.tab, panel=document.getElementById(id);
+    const title=clean(tab.textContent), group=tab.closest('.nav-group').querySelector('.nav-gt').textContent.trim();
+    const [lab,question,...rest]=courseStories[id] || [null,'Раздел готовится. Откройте соседнюю тему.',''];
+    const aliases=rest.pop(), steps=rest.map(line=>line.split('|'));
+    const cards=[...panel.querySelectorAll(':scope > .card')];
+    const overview=document.createElement('div');
+    overview.className='course-overview'; overview.hidden=true; overview.id='overview-'+id;
+    panel.prepend(overview);
+    const chapters=[];
+    for (const child of [...panel.children]){
+      if(child.matches('.lead,.lyx-cast') || (child.matches('.card') && /^(зачем это|карта раздела)$/i.test(child.querySelector('h2 .tag')?.textContent.trim()))){
+        overview.append(child);
+      }else if(child.matches('.card')){
+        child.tabIndex=-1;
+        const title=heading(child);
+        const tag=child.querySelector('h2 .tag')?.textContent.trim() || '';
+        chapters.push({card:child,title,index:normalize(title+' '+tag)});
+      }
+    }
+    mountDiagrams(id,cards,icon);
+    for(const c of chapters){
+      c.exerciseCount=c.card.querySelectorAll('.rtask').length;
+      c.diagrams=[...c.card.querySelectorAll(':scope > .course-diagram')].map(figure=>{
+        const title=figure.querySelector('figcaption').textContent;
+        return {figure,title,index:normalize(title)};
+      });
+      c.index+=' '+c.diagrams.map(d=>d.index).join(' ');
+    }
+    const quizzes=chapters.filter(c=>c.exerciseCount);
+    const quiz=(id==='practice'?quizzes[0]:quizzes.at(-1))?.card || chapters.at(-1)?.card;
+    const keys=Object.keys(keyTab).filter(k=>keyTab[k]===id);
+    const max=keys.reduce((sum,k)=>sum+(scores[k]||0),0);
+    tab.id='course-tab-'+id;
+    tab.dataset.title=title;
+    tab.setAttribute('aria-controls',id);
+    panel.setAttribute('aria-labelledby',tab.id);
+    tab.innerHTML=`<span class="course-index">${two(i+1)}</span><span>${esc(title)}</span><span class="course-score"></span>`;
+    return {id,i,title,group,tab,panel,overview,chapters,question,steps,keys,max,lab:cards[lab],
+      quiz:id==='catalog'?cards[2]:quiz,
+      index:normalize([title,id,aliases,group,question,...chapters.map(c=>c.index)].join(' '))};
+  });
+  const byId=new Map(lessons.map(l=>[l.id,l]));
+  const countText=`Разделов в курсе: ${lessons.length}`;
+  $('#nav-count').textContent=countText;
+  let current, section=-1, step=-1, lastTrigger;
+  function paintScore(l,data){
+    const points=l.keys.reduce((n,k)=>n+Math.min(scores[k]||0,data[k]||0),0);
+    const text=`${points} / ${l.max}`;
+    l.tab.querySelector('.course-score').textContent=points ? points===l.max?'✓':text : '';
+    if(!l.tab.hasAttribute('data-amp')) l.tab.title=l.max?l.title+' · '+text+' баллов':l.title;
+    if(l===current) $('#course-points').textContent=l.max?text+' баллов':'Справочник';
+  }
+  const initScores=Progress.data;
+  lessons.forEach(l=>paintScore(l,initScores));
+  document.addEventListener('course:score',e=>{
+    const l=byId.get(keyTab[e.detail]); if(l) paintScore(l,Progress.data);
+  });
+
+  // На схеме слоёв показаны области ответственности, на маршрутах — порядок действий.
+  function stack(steps){
+    return `<svg class="course-stack" aria-hidden="true" viewBox="0 0 412 266">
+      <defs>${['#15996c','#437be2','#8861cf','#d98729'].map((c,i)=>`<linearGradient id="sheet-${i}" x2="0.8" y2="1"><stop stop-color="${['#56dfac','#89bfff','#c8a9ff','#ffdb84'][i]}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}</defs>
+      <g fill="none" stroke="var(--faint)" stroke-opacity=".46" stroke-dasharray="3 5">
+        <path d="M22 51v157l102 49 103-49V51M124 5v250"/></g>
+      ${steps.map(([name],i)=>`<g class="course-layer" data-stage="${i}" transform="translate(0 ${i*51})">
+        <path d="M207 43H259" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <circle cx="259" cy="43" r="3" fill="currentColor"/>
+        <text x="271" y="49" fill="var(--ink)" font-size="16" font-weight="620">${esc(name)}</text>
+        <g class="course-slab" stroke-linejoin="round">
+          <path d="M23 51v9q0 4 6 7l87 40q8 4 16 0l88-40q6-3 6-7v-9Z" fill="currentColor"/>
+          <path d="M124 103v6l96-42q6-3 6-7v-9Z" fill="#121d46" opacity=".17"/>
+          <path d="M28 45 116 6Q124 2 132 6L220 45Q232 51 220 57L132 97Q124 101 116 97L28 57Q16 51 28 45Z" fill="url(#sheet-${i})" stroke="#fff" stroke-opacity=".7"/>
+          <path d="M38 51 124 12 211 51 124 90Z" fill="none" stroke="#fff" stroke-opacity=".34"/>
+          <path d="${paths[['bag','window','data','server'][i]]}" transform="${i?'translate(109 57) scale(1.25 1.1)':'translate(100 29) scale(2 1.65)'}" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round"/>
+        </g></g>`).reverse().join('')}
+      </svg>${steps.map(([name],i)=>`<button class="course-hit" data-stage="${i}" style="top:${i*19.2+7}%" aria-label="${i+1}. ${esc(name)}"></button>`).join('')}`;
+  }
+  const stepIcons = {
+    oauth:['window','user','key','check'],broker:['bag','server','check','chart'],
+    saga:['box','file','close','replay'],outbox:['data','list','server','box'],
+    db:['box','list','data','check'],life:['user','bag','clock','check'],
+    repl:['data','flow','server','check'],cache:['window','server','replay','check'],
+    api:['window','server','replay','check'],sec:['user','file','lock','check']
+  };
+  function route(l){
+    const names=stepIcons[l.id] || ['user','flow','server','check'];
+    return `<div class="course-route">${l.steps.map(([name],i)=>`<button data-stage="${i}">${icon(names[i])}<span>${esc(name)}</span><small>${two(i+1)}</small></button>`).join('')}</div>`;
+  }
+  function buildScene(l){
+    scene.innerHTML=`<div class="course-copy">
+      <div class="course-meta"><b>${icon('layers')}Раздел ${two(l.i+1)} из ${lessons.length}</b><span>${icon('award')}<span id="course-points"></span></span></div>
+      <h1 tabindex="-1">${esc(l.title)}</h1>
+      <div aria-live="polite" aria-atomic="true" id="course-caption"></div>
+      <div class="course-actions"><button id="course-start"></button><button id="course-back"></button></div>
+    </div><div class="course-visual" role="group" aria-label="Интерактивная схема из четырёх шагов">
+      ${l.id==='layers'?stack(l.steps):route(l)}</div>`;
+    if(!l.steps.length){
+      scene.querySelector('.course-actions').hidden=true;
+      scene.querySelector('.course-visual').hidden=true;
+    }
+    $('#course-start').onclick=()=>step===3 ? jump(l.chapters[0].card) : showStep(step+1);
+    paintScore(l,Progress.data);
+    showStep(-1);
+  }
+  function showStep(n){
+    step=n;
+    const part=current.steps[n];
+    $('#course-caption').innerHTML=part?`<b>Шаг ${n+1} из 4 · ${esc(part[0])}</b> <p>${esc(part[1])}</p>`:`<p>${esc(current.question)}</p>`;
+    $('#course-start').innerHTML=n<0?icon('play')+'Разобрать по шагам':(n===3?'Читать главу':'Дальше')+icon('go');
+    const back=$('#course-back');
+    back.innerHTML=n<0?'К материалу '+icon('down'):icon('left')+(n===0?'К задаче':'Назад');
+    back.onclick=()=>n<0?jump(current.chapters[0].card):showStep(n-1);
+    scene.querySelectorAll('[data-stage]').forEach(el=>{
+      const on=+el.dataset.stage===n;
+      el.classList.toggle('is-lit',on);
+      if(el.tagName==='BUTTON') el.setAttribute('aria-pressed',String(on));
+    });
+    scene.classList.toggle('is-playing',n>=0);
+  }
+  scene.addEventListener('click',e=>{
+    const target=e.target.closest('[data-stage]');
+    if(target) showStep(+target.dataset.stage);
+  });
+  function toggleToc(on){
+    toc.hidden=!on;
+    menu.setAttribute('aria-expanded',String(on));
     if(on){
-      const cur = drawer.querySelector('.tab[aria-selected="true"]');
-      if(cur && cur.scrollIntoView) cur.scrollIntoView({block:'center'});
+      if(innerHeight-tools.getBoundingClientRect().bottom<Math.min(360,innerHeight/2)){
+        window.scrollBy(0,tools.getBoundingClientRect().top-$('#course-head').offsetHeight);
+      }
+      toc.style.maxHeight=Math.max(100,Math.min(480,innerHeight-tools.getBoundingClientRect().bottom-20))+'px';
+      toc.scrollTop=0;
+      const item=toc.querySelector('[aria-current]');
+      if(item) toc.scrollTop=Math.max(0,item.offsetTop-toc.clientHeight/3);
+      (item || toc.firstElementChild)?.focus({preventScroll:true});
     }
   }
-  function where(id){
-    const i = tabs.findIndex(x => x.dataset.tab === id), t = tabs[i];
-    if(!t) return;
-    const g = t.closest('.nav-group'), gt = g && g.querySelector('.nav-gt');
-    const gl = $('#nav-group'), tl = $('#nav-title');
-    if(gl) gl.textContent = (gt ? gt.textContent.replace(/^S+s/, '') + ' · ' : '') + (i + 1) + ' из ' + tabs.length;
-    if(tl) tl.textContent = t.textContent.replace(/^s*d+s*·s*/, '').trim();
-    const pv = $('#nav-prev'), nx = $('#nav-next');
-    if(pv) pv.disabled = i <= 0;
-    if(nx) nx.disabled = i >= tabs.length - 1;
+  function toggleIntro(on){
+    current.overview.hidden=!on;
+    intro.setAttribute('aria-expanded',String(on));
   }
-  function activate(id, quiet){
-    tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.tab === id));
-    $$('.panel').forEach(p => p.classList.toggle('active', p.id === id));
-    where(id);
-    window.scrollTo({top:0, behavior:'instant'});
-    if(!quiet){ try { location.hash = id; } catch(e){} }
+  function jump(node,focus=true){
+    if(!node) return;
+    toggleToc(false);
+    if(current.overview.contains(node)) toggleIntro(true);
+    if(focus && node.tabIndex===-1) node.focus({preventScroll:true});
+    node.scrollIntoView?.({block:'start',behavior:'instant'});
+    updateReading();
   }
-  const curIdx = () => tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');
-  const step = d => { const n = clamp(curIdx() + d, 0, tabs.length - 1); if(tabs[n]) activate(tabs[n].dataset.tab); };
-
-  tabs.forEach(t => t.addEventListener('click', () => { activate(t.dataset.tab); if(!pinned()) setOpen(false); }));
-  if(openB) openB.addEventListener('click', () => setOpen(!drawer.classList.contains('open')));
-  const wb = $('#nav-where'); if(wb) wb.addEventListener('click', () => setOpen(true));
-  const cb = $('#nav-close'); if(cb) cb.addEventListener('click', () => setOpen(false));
-  if(scrim) scrim.addEventListener('click', () => setOpen(false));
-  const pv = $('#nav-prev'), nx = $('#nav-next');
-  if(pv) pv.addEventListener('click', () => step(-1));
-  if(nx) nx.addEventListener('click', () => step(1));
-
-  /* пустые группы (разделы ещё готовятся и скрыты) не показываем */
-  $$('.nav-group').forEach(g => { if(!g.querySelector('.tab')) g.remove(); });
-  const cnt = $('#nav-count'); if(cnt) cnt.textContent = tabs.length + ' разделов';
-
-  if(q) q.addEventListener('input', () => {
-    const f = q.value.trim().toLowerCase();
-    let shown = 0;
-    tabs.forEach(t => {
-      const ok = !f || (t.textContent + ' ' + t.dataset.tab).toLowerCase().includes(f);
-      t.hidden = !ok; if(ok) shown++;
+  function setSection(index){
+    if(section===index) return;
+    section=index;
+    for(const button of toc.children){
+      if(+button.dataset.chapter===index) button.setAttribute('aria-current','location');
+      else button.removeAttribute('aria-current');
+    }
+    $('#course-amount').textContent=(index<0?'':(index+1)+'/')+current.chapters.length;
+    const chapter=current.chapters[index];
+    $('#nav-title').textContent=chapter?chapter.title:current.title;
+    $('#nav-group').textContent=chapter?current.title:current.group;
+    $('#course-lab').classList.toggle('is-active',chapter?.card===current.lab);
+    $('#course-quiz').classList.toggle('is-active',chapter?.card===current.quiz);
+  }
+  function updateReading(){
+    if(!current) return;
+    const edge=$('#course-head').offsetHeight+tools.offsetHeight+35;
+    const index=current.chapters.findLastIndex(c=>c.card.getBoundingClientRect().top<=edge);
+    setSection(index);
+    $('#course-read-line').style.transform='scaleX('+clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight),0,1)+')';
+    $('#course-up').disabled=scrollY<80;
+  }
+  let scrollFrame=0, saveTimer=0;
+  function recordPlace(){
+    if(!current) return;
+    const card=current.chapters[section]?.card;
+    const top=card?card.getBoundingClientRect().top:0;
+    const place={id:current.id,section,offset:Math.round(-top),y:Math.round(scrollY),intro:!current.overview.hidden};
+    set('position',JSON.stringify(place));
+    try { history.replaceState(place,''); } catch{}
+  }
+  window.addEventListener('scroll',()=>{
+    if(scrollFrame) return;
+    scrollFrame=requestAnimationFrame(()=>{
+      scrollFrame=0;updateReading();
+      clearTimeout(saveTimer);saveTimer=setTimeout(recordPlace,250);
     });
-    $$('.nav-group').forEach(g => { g.hidden = !g.querySelector('.tab:not([hidden])'); });
-    if(empty) empty.hidden = shown > 0;
+  },{passive:true});
+  window.addEventListener('pagehide',recordPlace);
+  function showTabInDrawer(tab){
+    if(tab.hidden) return;
+    const list=$('#course-list');
+    const rect=tab.getBoundingClientRect(), frame=list.getBoundingClientRect();
+    if(rect.top<frame.top || rect.bottom>frame.bottom) list.scrollTop+=rect.top-frame.top-list.clientHeight*.38;
+  }
+  function drawerOpen(on,focusSearch=false){
+    if(on) { toggleToc(false); lastTrigger=document.activeElement; }
+    drawer.classList.toggle('open',on && !pinned());
+    scrim.classList.toggle('open',on && !pinned());
+    open.setAttribute('aria-expanded',String(on));
+    document.body.classList.toggle('course-locked',on && !pinned());
+    if(on){
+      showTabInDrawer(current.tab);
+      if(focusSearch) q.focus({preventScroll:true});
+      else if(current.tab.hidden) q.focus({preventScroll:true});
+      else current.tab.focus({preventScroll:true});
+    }else if(!pinned() && drawer.contains(document.activeElement)) (lastTrigger || open).focus({preventScroll:true});
+  }
+  function linkedDiagram(){
+    const id=location.hash.slice(1);
+    return id.startsWith('scheme-') ? document.getElementById(id) : null;
+  }
+  function restorePlace(l,place){
+    const linked=linkedDiagram();
+    if(linked && l.panel.contains(linked) && !Number.isFinite(place?.y)){
+      jump(linked,false);
+      return;
+    }
+    const anchor=l.chapters[place?.section]?.card;
+    const y=anchor?scrollY+anchor.getBoundingClientRect().top+Number(place.offset):Number(place?.y||0);
+    window.scrollTo({top:Number.isFinite(y)?Math.max(0,y):0,behavior:'instant'});
+    updateReading();
+  }
+  function navigate(l,place=null,write=true){
+    if(!l) return;
+    clearTimeout(saveTimer);
+    if(current && write) recordPlace();
+    toggleToc(false);
+    if(current){
+      current.tab.setAttribute('aria-selected','false');
+      current.panel.classList.remove('active');
+      current.overview.hidden=true;
+    }
+    current=l;
+    l.tab.setAttribute('aria-selected','true'); l.panel.classList.add('active');
+    setTabStop(l);
+    tools.hidden=!l.chapters.length;
+    intro.hidden=!l.overview.childElementCount;
+    intro.setAttribute('aria-controls',l.overview.id);
+    toggleIntro(!!place?.intro);
+    document.title=l.title+' · Архитектура ПО · AMP';
+    $('#nav-prev').disabled=l.i===0; $('#nav-next').disabled=l.i===lessons.length-1;
+    $('#nav-prev').title=lessons[l.i-1]?.title||'Начало курса';
+    $('#nav-next').title=lessons[l.i+1]?.title||'Конец курса';
+    $('#course-lab').hidden=!l.lab;
+    $('#course-quiz').hidden=!l.quiz;
+    $('#course-lab').title=l.lab?heading(l.lab):'';
+    $('#course-quiz').title=l.quiz?heading(l.quiz):'';
+    toc.innerHTML=l.chapters.map(({title,exerciseCount,diagrams},i)=>{
+      const count=exerciseCount?`<small>Заданий: ${exerciseCount}</small>`:'';
+      const links=diagrams.map(d=>`<a href="#${d.figure.id}">${icon('flow')}Схема: ${esc(d.title)}</a>`).join('');
+      return `<button type="button" data-chapter="${i}"><span>${two(i+1)}</span>${esc(title)}${count}</button>`+links;
+    }).join('');
+    buildScene(l);
+    section=-2;
+    setSection(-1);
+    if(write){
+      try {history.pushState({id:l.id},'','#'+l.id);} catch {location.hash=l.id;}
+      scene.querySelector('h1').focus({preventScroll:true});
+    }
+    restorePlace(l,place);
+    if(pinned()) showTabInDrawer(l.tab);
+  }
+  function setTabStop(lesson){
+    for(const l of lessons) l.tab.tabIndex=l===lesson?0:-1;
+  }
+  function search(){
+    const terms=normalize(q.value).split(' ').filter(Boolean);
+    let matches=0;
+    for(const l of lessons){
+      const ok=terms.every(term=>l.index.includes(term));
+      l.tab.hidden=!ok;
+      if(ok) matches++;
+    }
+    $$('.nav-group').forEach(g=>g.hidden=!g.querySelector('.tab:not([hidden])'));
+    $('#nav-empty').hidden=matches>0;
+    $('#course-list').hidden=!matches;
+    setTabStop(current.tab.hidden?lessons.find(l=>!l.tab.hidden):current);
+    $('#course-list').scrollTop=0;
+    $('#nav-count').textContent=terms.length?'Найдено: '+matches:countText;
+  }
+  function clearSearch(){q.value='';search();}
+  q.oninput=search;
+  q.onkeydown=e=>{
+    const first=lessons.find(l=>!l.tab.hidden)?.tab;
+    if(e.key==='Enter') first?.click();
+    if(e.key==='ArrowDown'){ e.preventDefault(); first?.focus(); }
+  };
+  $('#course-clear').onclick=()=>{clearSearch();q.focus();};
+  open.onclick=()=>drawerOpen(true);
+  $('#nav-where').onclick=()=>drawerOpen(true,true);
+  $('#nav-close').onclick=scrim.onclick=()=>drawerOpen(false);
+  lessons.forEach(l=>l.tab.onclick=()=>{
+    const terms=normalize(q.value).split(' ').filter(Boolean);
+    const match=terms.length && !normalize(l.title).includes(terms.join(' ')) && l.chapters.find(c=>terms.every(t=>c.index.includes(t)));
+    if(q.value) clearSearch();
+    drawerOpen(false); navigate(l);
+    if(match){
+      const diagram=match.diagrams.find(d=>terms.every(t=>d.index.includes(t)));
+      jump(diagram?.figure || match.card);
+    }
   });
-  if(q) q.addEventListener('keydown', e => {
-    if(e.key !== 'Enter') return;
-    const first = tabs.find(t => !t.hidden);
-    if(first) first.click();
+  const move=d=>navigate(lessons[current.i+d]);
+  $('#nav-prev').onclick=()=>move(-1);
+  $('#nav-next').onclick=()=>move(1);
+  $('#course-report').hidden=!byId.has('practice');
+  $('#course-report').onclick=()=>{
+    drawerOpen(false);
+    navigate(byId.get('practice'));
+    jump($('#sub-name').closest('.card'));
+    $('#sub-name').focus({preventScroll:true});
+  };
+  menu.onclick=()=>toggleToc(toc.hidden);
+  tools.addEventListener('focusout',e=>{
+    if(!toc.hidden && e.relatedTarget && !toc.contains(e.relatedTarget) && e.relatedTarget!==menu) toggleToc(false);
   });
-
-  document.addEventListener('keydown', e => {
-    if(e.key === 'Escape' && drawer && drawer.classList.contains('open')){ setOpen(false); return; }
-    if(e.target.matches('input, textarea, select')) return;
-    if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    step(e.key === 'ArrowRight' ? 1 : -1);
+  toc.onclick=e=>{
+    const link=e.target.closest('a');
+    if(link){
+      if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      recordPlace();
+      try {history.pushState({id:current.id},'',link.hash);} catch {location.hash=link.hash;}
+      jump(document.getElementById(link.hash.slice(1)));
+      return;
+    }
+    const button=e.target.closest('button');
+    if(button) jump(current.chapters[+button.dataset.chapter].card);
+  };
+  intro.onclick=()=>{
+    toggleToc(false);
+    toggleIntro(current.overview.hidden);
+    jump(current.overview.hidden?current.chapters[0]?.card:current.overview,false);
+  };
+  $('#course-lab').onclick=()=>jump(current.lab);
+  $('#course-quiz').onclick=()=>jump(current.quiz);
+  $('#obs')?.addEventListener('click',e=>{
+    if(current.id==='obs' && e.target.closest('.obx-up')) toggleIntro(true);
+  },true);
+  $('#course-up').onclick=()=>{toggleToc(false);window.scrollTo(0,0);scene.querySelector('h1').focus({preventScroll:true});};
+  document.addEventListener('click',e=>{
+    if(!tools.contains(e.target)) toggleToc(false);
   });
-  const h = (location.hash || '').slice(1);
-  const start = tabs.some(t => t.dataset.tab === h) ? h : (tabs.find(t => t.getAttribute('aria-selected') === 'true') || tabs[0] || {dataset:{}}).dataset.tab;
-  if(start) activate(start, true);
+  document.addEventListener('keydown',e=>{
+    if(e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+    if(e.key==='Escape'){
+      if(!toc.hidden){toggleToc(false);menu.focus();return;}
+      if(q.value && drawer.contains(e.target)){ clearSearch();showTabInDrawer(current.tab);return; }
+      if(drawer.classList.contains('open')) drawerOpen(false);
+      return;
+    }
+    if(e.key==='Tab' && drawer.classList.contains('open')){
+      const focusable=[...drawer.querySelectorAll('a,button,input')].filter(el=>el.getClientRects().length);
+      if(e.shiftKey && e.target===focusable[0]) { e.preventDefault(); focusable.at(-1).focus(); }
+      else if(!e.shiftKey && e.target===focusable.at(-1)) { e.preventDefault(); focusable[0].focus(); }
+    }
+    if(e.target.matches('input,textarea,select,[contenteditable]')) return;
+    if(e.key==='/'){e.preventDefault(); drawerOpen(true,true);return;}
+    if(e.target.matches('.tab') && ['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+      const visible=lessons.filter(l=>!l.tab.hidden);
+      const index=visible.findIndex(l=>l.tab===e.target);
+      const offset=e.key==='ArrowUp'?-1:1;
+      const next=e.key==='Home'?visible[0]:e.key==='End'?visible.at(-1):visible[(index+offset+visible.length)%visible.length];
+      e.preventDefault();
+      setTabStop(next);
+      next.tab.focus();
+      return;
+    }
+    if(e.target.closest('button,a,[role=slider],summary') || drawer.classList.contains('open') || !toc.hidden) return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight') move(e.key==='ArrowLeft'?-1:1);
+  });
+  window.addEventListener('resize',()=>{if(pinned() && drawer.classList.contains('open')) drawerOpen(false);updateReading();});
+  if('scrollRestoration' in history) history.scrollRestoration='manual';
+  const fromUrl=()=>byId.get(linkedDiagram()?.closest('.panel')?.id || location.hash.slice(1))||lessons[0];
+  window.addEventListener('popstate',e=>{
+    if(drawer.classList.contains('open')) drawerOpen(false);
+    navigate(fromUrl(),e.state,false);
+  });
+  window.addEventListener('hashchange',()=>{if(current!==fromUrl()) navigate(fromUrl(),null,false);});
+  let prior;
+  try { prior=JSON.parse(get('position')); } catch{}
+  const priorLesson=byId.get(prior?.id);
+  if(priorLesson && (priorLesson.i>0 || prior.y>100)){
+    resume.hidden=false;
+    resume.lastElementChild.textContent='Продолжить: '+priorLesson.title;
+    resume.title=priorLesson.chapters[prior.section]?.title || priorLesson.title;
+    resume.onclick=()=>{drawerOpen(false);navigate(priorLesson,prior);resume.hidden=true;};
+  }
+  const initial=fromUrl();
+  for(const l of lessons){
+    l.tab.setAttribute('aria-selected','false');
+    l.panel.classList.remove('active');
+  }
+  const reload=performance.getEntriesByType?.('navigation')[0]?.type==='reload';
+  // Браузер прокручивает к #id после разбора HTML, скрывая начало темы.
+  // До появления страницы откладываем восстановление адреса и позиции.
+  const place=reload && priorLesson===initial ? prior : history.state?.id===initial.id ? history.state : null;
+  const originalHash=location.hash;
+  if(originalHash){
+    try { history.replaceState(history.state,'',location.href.split('#')[0]); } catch{}
+  }
+  navigate(initial,place,false);
+  window.addEventListener('pageshow',e=>{
+    if(e.persisted || current!==initial) return;
+    if(originalHash && !location.hash){
+      try {history.replaceState(history.state,'',originalHash);} catch{}
+    }
+    // Встроенные шрифты могут изменить высоту предыдущих глав после pageshow.
+    if(place || originalHash){
+      restorePlace(initial,place);
+      const start=scrollY;
+      document.fonts?.ready.then(()=>{
+        if(current===initial && Math.abs(scrollY-start)<2) restorePlace(initial,place);
+      });
+    }
+  },{once:true});
+  Progress.draw();
 })();
-
-/* ---------- тема ---------- */
-(function(){
-  const KEY = 'arch-theme';
-  const root = document.documentElement;
-  try { const s = localStorage.getItem(KEY); if(s) root.setAttribute('data-theme', s); } catch(e){}
-  $('#theme').addEventListener('click', () => {
-    const cur = root.getAttribute('data-theme');
-    const isDark = cur ? cur === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    const next = isDark ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    try { localStorage.setItem(KEY, next); } catch(e){}
-  });
-})();
-
-Progress.draw();
 </script>
 </body>
 </html>
