@@ -147,12 +147,14 @@ def check_exercises(page: Page) -> None:
     text = downloaded.value.path().read_text(encoding="utf-8-sig")
     assert "Анна" in text and "КОД ДЛЯ ОТПРАВКИ" in text
     before = page.evaluate("Progress.data")
-    page.once("dialog", lambda dialog: dialog.dismiss())
     page.locator("#sub-clear").click()
+    expect(page.locator("#sub-cancel")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(page.locator("#sub-reset")).to_be_hidden()
     assert page.evaluate("Progress.data") == before
-    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#sub-clear").click()
     with page.expect_navigation():
-        page.locator("#sub-clear").click()
+        page.locator("#sub-delete").click()
     assert page.evaluate("Progress.data") == {}
     expect(page.locator("#prx-e1 .rwhy.show")).to_have_count(0)
     expect(page.locator("#lyx-roles .rwhy.show")).to_have_count(0)
@@ -175,7 +177,8 @@ def check_bridge(browser: Browser) -> None:
             e.source.postMessage({protocol:'trainer/1',kind:'accepted',task:e.data.task},e.origin);
         });
       </script>
-      <iframe width="1200" height="700" src="https://course.school.test/#tenant"></iframe>
+      <iframe width="1200" height="700" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+        src="https://course.school.test/#tenant"></iframe>
     """
     page.route("https://school.test/", lambda r: r.fulfill(content_type="text/html", body=host))
     page.route("https://course.school.test/", lambda r: r.fulfill(content_type="text/html", path=INDEX))
@@ -192,6 +195,11 @@ def check_bridge(browser: Browser) -> None:
         {"protocol": "trainer/1", "trainer": "arch", "kind": "solved",
          "task": "tenant-context", "attempts": 2, "hints": 0}
     ]
+    frame.locator("#course-report").click()
+    frame.locator("#sub-clear").click()
+    expect(frame.locator("#sub-reset")).to_be_visible()
+    frame.locator("#sub-cancel").click()
+    expect(frame.locator("#sub-reset")).to_be_hidden()
     assert not errors, errors[:4]
     page.close()
 

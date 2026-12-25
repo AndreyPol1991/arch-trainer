@@ -83880,7 +83880,15 @@ export default function () {
       <button class="ghost" id="sub-file">Скачать .txt</button>
     </div>
     <pre class="json" id="sub-out" hidden></pre>
-    <button id="sub-clear">Сбросить прогресс в этом браузере…</button>
+    <button id="sub-clear" aria-haspopup="dialog" aria-controls="sub-reset">Сбросить прогресс в этом браузере…</button>
+    <dialog id="sub-reset" aria-labelledby="sub-reset-title" aria-describedby="sub-reset-text">
+      <strong id="sub-reset-title">Удалить баллы и ответы по всем разделам?</strong>
+      <p id="sub-reset-text">В этом браузере восстановить их не получится. Результаты, уже переданные в AMP School, сохранятся.</p>
+      <div class="form-row">
+        <button type="button" class="ghost" id="sub-cancel" autofocus>Отмена</button>
+        <button type="button" class="act danger" id="sub-delete">Удалить баллы и ответы</button>
+      </div>
+    </dialog>
   </div>
 
   <div class="nextbar">
@@ -84560,8 +84568,13 @@ export default function () {
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   });
-  document.getElementById('sub-clear').addEventListener('click', () => {
-    if(!window.confirm('Удалить все баллы и ответы по всем разделам в этом браузере? Отменить удаление нельзя. Результаты, уже переданные в AMP School, сохранятся.')) return;
+  // В окне AMP School браузер блокирует window.confirm для другого домена.
+  const reset = document.getElementById('sub-reset');
+  document.getElementById('sub-clear').addEventListener('click', () => reset.showModal());
+  document.getElementById('sub-cancel').addEventListener('click', () => reset.close());
+  document.getElementById('sub-delete').addEventListener('click', () => {
+    if(!reset.open) return;
+    reset.close();
     Progress.reset();
     location.reload();
   });
@@ -86878,6 +86891,9 @@ main .panel>.card>h2,.course-overview>.card>h2{display:block;font:705 clamp(22px
 .panel .rb.wrong::before{content:"✕"}
 .course-again,#sub-clear{background:transparent;color:var(--course-green);font:620 14px var(--sans);display:block;cursor:pointer;border:none;padding:10px 0 2px}
 #sub-clear{color:var(--danger);margin-top:30px}
+#sub-reset{width:min(440px,calc(100% - 32px));margin:auto;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink)}
+#sub-reset::backdrop{background:rgb(8 19 29 / 56%)}
+#sub-reset .form-row{justify-content:flex-end}
 #sub-actions:not([hidden]){display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
 #sub-out{white-space:pre-wrap;overflow-wrap:anywhere;max-height:30em;overflow:auto}
 main button:is(.act,.ghost,.rb,.seg button,.nextbar button){font-family:var(--sans);font-size:var(--course-small);line-height:1.4;min-height:40px}

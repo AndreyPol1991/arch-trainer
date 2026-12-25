@@ -153,7 +153,15 @@
       <button class="ghost" id="sub-file">Скачать .txt</button>
     </div>
     <pre class="json" id="sub-out" hidden></pre>
-    <button id="sub-clear">Сбросить прогресс в этом браузере…</button>
+    <button id="sub-clear" aria-haspopup="dialog" aria-controls="sub-reset">Сбросить прогресс в этом браузере…</button>
+    <dialog id="sub-reset" aria-labelledby="sub-reset-title" aria-describedby="sub-reset-text">
+      <strong id="sub-reset-title">Удалить баллы и ответы по всем разделам?</strong>
+      <p id="sub-reset-text">В этом браузере восстановить их не получится. Результаты, уже переданные в AMP School, сохранятся.</p>
+      <div class="form-row">
+        <button type="button" class="ghost" id="sub-cancel" autofocus>Отмена</button>
+        <button type="button" class="act danger" id="sub-delete">Удалить баллы и ответы</button>
+      </div>
+    </dialog>
   </div>
 
   <div class="nextbar">
@@ -833,8 +841,13 @@
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   });
-  document.getElementById('sub-clear').addEventListener('click', () => {
-    if(!window.confirm('Удалить все баллы и ответы по всем разделам в этом браузере? Отменить удаление нельзя. Результаты, уже переданные в AMP School, сохранятся.')) return;
+  // В окне AMP School браузер блокирует window.confirm для другого домена.
+  const reset = document.getElementById('sub-reset');
+  document.getElementById('sub-clear').addEventListener('click', () => reset.showModal());
+  document.getElementById('sub-cancel').addEventListener('click', () => reset.close());
+  document.getElementById('sub-delete').addEventListener('click', () => {
+    if(!reset.open) return;
+    reset.close();
     Progress.reset();
     location.reload();
   });
