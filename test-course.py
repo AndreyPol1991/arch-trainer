@@ -330,8 +330,11 @@ def check_exercises(page: Page) -> None:
     expect(page.locator("#sub-reset")).to_be_hidden()
     assert page.evaluate("Progress.data") == before
     page.locator("#sub-clear").click()
-    with page.expect_navigation():
+    # При перезагрузке адрес может измениться раньше, чем закончится сборка разделов.
+    with page.expect_event("load", timeout=30000):
         page.locator("#sub-delete").click()
+    expect(page.locator("#course-tab-layers")).to_be_attached()
+    page.evaluate("document.fonts.ready")
     assert page.evaluate("Progress.data") == {}
     expect(page.locator("#prx-e1 .rwhy.show")).to_have_count(0)
     expect(page.locator("#lyx-roles .rwhy.show")).to_have_count(0)
